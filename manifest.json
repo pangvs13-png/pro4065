@@ -1,0 +1,31 @@
+{
+  "name": "PRO 4065 현장 건축 계산기",
+  "short_name": "PRO 4065",
+  "description": "피트·인치·분수·mm 변환, 지붕·계단·자재 물량 계산기 (오프라인 지원)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a2230",
+  "theme_color": "#f57c00",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

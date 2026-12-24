@@ -1,0 +1,3070 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#f57c00">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PRO 4065">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>PRO 4065 건축 계산기</title>
+<style>
+/*
+  룩: 손에 쥔 실물 계산기 하나가 화면 전체를 차지한다.
+  - 무엇일 수 있었나: ① 현장 책상 위 도면 세트 ② 노란 안전모 ③ 주황 범퍼·올리브 LCD가 달린 실물 계산기
+  - 고른 것: 이 요청만의 것 — 주황 고무 범퍼와 5열 키패드, 올리브 LCD가 달린 PRO 4065 실물 계산기 외형 그 자체.
+  - 바탕색: 짙은 남색 현장 배경(#101823) 위에 주황 범퍼(#f5941c)와 은회색 본체(#e9ebee),
+    검은 상판(#1a1c1f), 올리브 LCD(#b8c4b0)에 짙은 잉크(#18221a).
+    화면은 계산기 몸체가 거의 전부이고, 와이드에서는 옆에 Tape·사용법 패널이 선다.
+*/
+:root {
+  --w: min(calc(100vw - 8px), 430px, calc((100dvh - 66px - env(safe-area-inset-bottom)) / 1.90));
+  --bg0: #0e1520;
+  --bg1: #1a2738;
+  --panel: rgba(22, 32, 46, .9);
+  --panel-line: rgba(150, 178, 210, .18);
+  --ink: #e9eef5;
+  --quiet: #a9b6c8;
+  --accent: #f59a1a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html {
+  background: var(--bg0);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  min-height: 100dvh;
+  background:
+    radial-gradient(120% 80% at 50% 0%, var(--bg1) 0%, var(--bg0) 62%, #070b11 100%);
+  font-family: Pretendard, "Noto Sans CJK KR", "Liberation Sans", system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
+}
+button { font: inherit; color: inherit; }
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+
+/* ===== 상단 얇은 띠 (모바일) ===== */
+.strip {
+  width: var(--w);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  color: var(--ink);
+}
+.strip-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: "Barlow Condensed", "Liberation Sans", sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.strip-brand small {
+  font-family: Pretendard, "Noto Sans CJK KR", sans-serif;
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--quiet);
+  letter-spacing: 0;
+}
+.strip-actions { display: flex; gap: 6px; }
+.pill-btn {
+  position: relative;
+  min-height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(160, 185, 215, .28);
+  background: rgba(28, 40, 58, .9);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pill-btn::before { content: ""; position: absolute; inset: -7px -3px; }
+.pill-btn.accent { border-color: rgba(245, 154, 26, .55); color: #ffd28a; }
+.pill-btn:active { transform: translateY(1px); background: rgba(42, 58, 82, .95); }
+
+/* ===== 계산기 몸체 ===== */
+.calc {
+  width: var(--w);
+  font-size: calc(var(--w) / 39); /* 1em ≈ 10px @ w=390 */
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.bumper {
+  position: relative;
+  border-radius: 2.6em;
+  padding: .78em .84em 1em;
+  background: linear-gradient(180deg, #ffac33 0%, #f8981c 28%, #ee880b 78%, #e27c05 100%);
+  box-shadow:
+    0 .55em 1.3em rgba(0, 0, 0, .55),
+    inset 0 .16em .22em rgba(255, 224, 170, .7),
+    inset 0 -.28em .4em rgba(140, 62, 0, .55);
+}
+/* 고무 범퍼 옆면의 요철 그립 */
+.bumper::before, .bumper::after {
+  content: "";
+  position: absolute;
+  top: 5.2em;
+  bottom: 2.6em;
+  width: .46em;
+  border-radius: .22em;
+  background: repeating-linear-gradient(180deg, rgba(255, 214, 140, .95) 0 .42em, rgba(255, 214, 140, 0) .42em .92em);
+  pointer-events: none;
+}
+.bumper::before { left: .24em; }
+.bumper::after { right: .24em; }
+.speaker {
+  width: 15.2em;
+  height: 1.02em;
+  margin: 0 auto .6em;
+  border-radius: .58em;
+  background: linear-gradient(180deg, #323d4b 0%, #1a222d 55%, #121922 100%);
+  box-shadow: inset 0 .1em .2em #000, 0 .1em 0 rgba(255, 214, 150, .55);
+}
+.body {
+  background: linear-gradient(180deg, #f8f9fa 0%, #e9ecef 46%, #dde1e5 100%);
+  border-radius: 2.02em;
+  padding: .95em 1.1em .72em;
+  box-shadow:
+    inset 0 .12em .18em rgba(255, 255, 255, .95),
+    inset 0 -.16em .3em rgba(90, 100, 115, .35),
+    0 .18em .3em rgba(130, 60, 0, .4);
+}
+
+/* ===== 검은 상판 + 브랜드 + LCD ===== */
+.face {
+  background: linear-gradient(180deg, #232629 0%, #191b1e 55%, #131518 100%);
+  border-radius: 1.5em;
+  padding: .82em .95em .95em;
+  box-shadow: inset 0 .1em .18em rgba(255, 255, 255, .1), 0 .12em .24em rgba(0, 0, 0, .3);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6em;
+  padding: .05em .15em .62em;
+  color: #fff;
+}
+.brand-text { min-width: 0; }
+.brand-name {
+  font-family: "Barlow Condensed", "Liberation Sans", sans-serif;
+  font-weight: 800;
+  font-style: italic;
+  font-size: 2.05em;
+  line-height: 1;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+.brand-ko {
+  font-family: Pretendard, "Noto Sans CJK KR", sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  font-size: .56em;
+  letter-spacing: -.01em;
+  margin-left: .18em;
+  position: relative;
+  top: -.14em;
+  color: #f2f4f7;
+}
+.brand-sub {
+  font-family: "Barlow Condensed", "Liberation Sans", sans-serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1.14em;
+  letter-spacing: .05em;
+  color: #9aa0a8;
+  margin-top: .26em;
+  white-space: nowrap;
+}
+.mark { width: 3.1em; height: 2.55em; flex: none; color: #f3f5f8; opacity: .95; }
+.lcd-frame {
+  background: linear-gradient(180deg, #3a3f46 0%, #1b1e22 40%, #101214 100%);
+  border-radius: 1.02em;
+  padding: .42em;
+  box-shadow: inset 0 .12em .24em rgba(0, 0, 0, .85), 0 .07em 0 rgba(255, 255, 255, .13);
+}
+.lcd {
+  position: relative;
+  height: 8em;
+  border-radius: .72em;
+  padding: .4em .78em .32em;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: linear-gradient(180deg, #a7b39e 0%, #b6c2ad 16%, #bfcab6 58%, #b0bca8 100%);
+  box-shadow: inset 0 .38em .65em rgba(36, 52, 32, .38), inset 0 -.1em .18em rgba(255, 255, 255, .28);
+  color: #17221a;
+}
+.lcd::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgba(20, 34, 20, .06) 0 .1em, rgba(20, 34, 20, 0) .1em .3em);
+  mix-blend-mode: multiply;
+}
+.lcd.sleep { background: linear-gradient(180deg, #8a9584 0%, #97a18f 60%, #8d9785 100%); }
+.lcd.sleep .lcd-top, .lcd.sleep .lcd-sub, .lcd.sleep .lcd-main { visibility: hidden; }
+.lcd.err .lcd-main { color: #4c1210; }
+.lcd-top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: .55em;
+  height: 1.3em;
+  font-family: "JetBrains Mono", "Liberation Mono", monospace;
+  font-size: .9em;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.ind { opacity: .12; transition: opacity .1s; }
+.ind.on { opacity: .95; }
+.ind.dim { opacity: .42; }
+.ind-err.on { color: #6e1410; }
+.lcd-top-right { margin-left: auto; padding-right: .1em; }
+.lcd-sub {
+  position: relative;
+  z-index: 1;
+  min-height: 1.5em;
+  margin-top: .12em;
+  font-family: "JetBrains Mono", "Noto Sans CJK KR", monospace;
+  font-size: 1.01em;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: .82;
+}
+.lcd-main {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: .24em;
+  font-family: "Barlow Condensed", "Liberation Sans", "Noto Sans CJK KR", ui-monospace, monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lcd[data-size="xl"] .lcd-main { font-size: 4.3em; }
+.lcd[data-size="l"] .lcd-main { font-size: 3.72em; }
+.lcd[data-size="m"] .lcd-main { font-size: 3.02em; }
+.lcd[data-size="s"] .lcd-main { font-size: 2.4em; }
+.lcd-main .unit {
+  font-size: .55em;
+  font-weight: 700;
+  letter-spacing: .01em;
+  padding-bottom: .22em;
+  white-space: nowrap;
+}
+
+/* ===== RESET · Off · On/C ===== */
+.topctl {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: .52em;
+  align-items: center;
+  height: 3.6em;
+  margin: .78em 0 .18em;
+}
+.reset-wrap {
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .16em;
+}
+.reset-label {
+  font-family: "Barlow Condensed", "Liberation Sans", sans-serif;
+  font-weight: 700;
+  font-size: 1.06em;
+  letter-spacing: .05em;
+  color: #4b5869;
+  line-height: 1;
+}
+.reset-dot {
+  position: relative;
+  width: 1.12em;
+  height: 1.12em;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  background: radial-gradient(circle at 35% 30%, #6a7a8d 0%, #2c3849 45%, #131b25 100%);
+  box-shadow: inset 0 .08em .1em rgba(255, 255, 255, .28), 0 .1em .14em rgba(0, 0, 0, .4);
+}
+.reset-dot::before { content: ""; position: absolute; inset: -1.2em -1.7em; border-radius: 50%; }
+.reset-dot::after { content: ""; position: absolute; inset: -.35em; border-radius: 50%; pointer-events: none; opacity: 0; }
+.reset-wrap.armed .reset-dot {
+  background: radial-gradient(circle at 35% 30%, #ff8b7e 0%, #e03131 50%, #921616 100%);
+}
+.reset-wrap.armed .reset-dot::after {
+  opacity: 1;
+  box-shadow: 0 0 0 .14em rgba(224, 49, 49, .35), 0 0 .9em rgba(224, 49, 49, .7);
+  animation: pulse .8s ease-in-out infinite alternate;
+}
+.reset-wrap.armed .reset-label { color: #b3261e; }
+@keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
+.pillkey {
+  position: relative;
+  height: 3.15em;
+  border: 0;
+  border-radius: 1.7em;
+  font-family: "Barlow Condensed", "Liberation Sans", sans-serif;
+  font-weight: 700;
+  font-size: 1em;
+  letter-spacing: .01em;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform .05s, box-shadow .05s, filter .05s;
+  -webkit-tap-highlight-color: transparent;
+}
+.pillkey .pill-lbl { font-size: 1.78em; line-height: 1; white-space: nowrap; }
+.pillkey::after { content: ""; position: absolute; inset: -6px -2px; border-radius: 1em; }
+.pillkey.off {
+  grid-column: 4;
+  background: linear-gradient(180deg, #33445c 0%, #22334a 48%, #18273b 100%);
+  text-shadow: 0 .06em .08em rgba(0, 0, 0, .45);
+  box-shadow:
+    inset 0 .1em .12em rgba(255, 255, 255, .32),
+    inset 0 -.1em .14em rgba(0, 0, 0, .35),
+    0 .24em 0 #0d1827,
+    0 .36em .45em rgba(0, 0, 0, .3);
+}
+.pillkey.onc {
+  grid-column: 5;
+  background: linear-gradient(180deg, #f46267 0%, #e13640 48%, #c2202b 100%);
+  text-shadow: 0 .06em .08em rgba(90, 10, 14, .5);
+  box-shadow:
+    inset 0 .1em .12em rgba(255, 255, 255, .42),
+    inset 0 -.1em .14em rgba(90, 10, 14, .35),
+    0 .24em 0 #8a141c,
+    0 .36em .45em rgba(0, 0, 0, .3);
+}
+.pillkey.pressed, .pillkey:active {
+  transform: translateY(.2em);
+  box-shadow: inset 0 .12em .16em rgba(0, 0, 0, .32), 0 .04em 0 rgba(0, 0, 0, .35);
+  filter: brightness(.96);
+}
+
+/* ===== 키패드 ===== */
+.keys {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: .52em;
+  row-gap: .28em;
+}
+.cell { display: flex; flex-direction: column; min-width: 0; }
+.aux {
+  height: 1.42em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 .06em .12em;
+  font-family: "Barlow Condensed", "Noto Sans CJK KR", "Liberation Sans", sans-serif;
+  font-weight: 700;
+  font-size: 1.0em;
+  letter-spacing: .005em;
+  line-height: 1;
+  color: #4b596b;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.aux.or { color: #c46900; }
+.key {
+  position: relative;
+  height: 4.3em;
+  min-height: 44px;
+  padding: 0 .18em;
+  border: 0;
+  border-radius: .92em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: "Barlow Condensed", "Noto Sans CJK KR", "Liberation Sans", sans-serif;
+  font-weight: 700;
+  font-size: 1em;
+  line-height: 1.02;
+  color: #fff;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .05s, box-shadow .05s, filter .05s;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.key .lbl { display: block; width: 100%; white-space: nowrap; font-size: 1.95em; letter-spacing: .005em; }
+.key.k-num .lbl { font-size: 2.2em; }
+.key.k-small .lbl { font-size: 1.62em; line-height: 1.0; }
+.key.k-slate {
+  background: linear-gradient(180deg, #8595ac 0%, #63758e 46%, #51627a 100%);
+  text-shadow: 0 .06em .08em rgba(18, 28, 44, .5);
+  box-shadow:
+    inset 0 .1em .12em rgba(255, 255, 255, .44),
+    inset 0 -.12em .14em rgba(18, 28, 44, .35),
+    0 .24em 0 #3c4b60,
+    0 .36em .42em rgba(40, 50, 70, .3);
+}
+.key.k-navy {
+  background: linear-gradient(180deg, #36486a 0%, #22354e 46%, #182a40 100%);
+  text-shadow: 0 .06em .08em rgba(4, 10, 20, .6);
+  box-shadow:
+    inset 0 .1em .12em rgba(255, 255, 255, .22),
+    inset 0 -.12em .14em rgba(0, 0, 0, .42),
+    0 .24em 0 #0d1a2b,
+    0 .36em .42em rgba(40, 50, 70, .32);
+}
+.key.k-silver {
+  background: linear-gradient(180deg, #e6eaee 0%, #c7ced6 46%, #a7b0bb 100%);
+  color: #fff;
+  text-shadow: 0 .07em .1em rgba(50, 62, 78, .62);
+  box-shadow:
+    inset 0 .1em .12em rgba(255, 255, 255, .9),
+    inset 0 -.12em .16em rgba(70, 82, 98, .4),
+    0 .24em 0 #7d8895,
+    0 .36em .42em rgba(40, 50, 70, .28);
+}
+.key.k-orange {
+  background: linear-gradient(180deg, #ffbd3a 0%, #f99d10 46%, #e68500 100%);
+  color: #fff;
+  text-shadow: 0 .06em .09em rgba(112, 54, 0, .5);
+  box-shadow:
+    inset 0 .1em .12em rgba(255, 236, 190, .65),
+    inset 0 -.12em .16em rgba(150, 72, 0, .45),
+    0 .24em 0 #a85900,
+    0 .36em .42em rgba(100, 50, 0, .32);
+}
+.key.k-arrow svg { width: 2.55em; height: 1.72em; display: block; }
+.key.pressed, .key:active {
+  transform: translateY(.2em);
+  filter: brightness(.95);
+  box-shadow: inset 0 .12em .18em rgba(0, 0, 0, .32), 0 .04em 0 rgba(0, 0, 0, .4);
+}
+.footer {
+  margin: .62em 0 .05em;
+  text-align: center;
+  font-family: "Barlow Condensed", "Noto Sans CJK KR", "Liberation Sans", sans-serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 1.04em;
+  letter-spacing: .13em;
+  color: #3b495c;
+  white-space: nowrap;
+}
+
+/* ===== 토스트 ===== */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: .25em;
+  transform: translate(-50%, .4em);
+  max-width: 84%;
+  padding: .5em 1em;
+  border-radius: 999px;
+  background: rgba(14, 22, 34, .94);
+  color: #f4f7fb;
+  font-size: 1.25em;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s, transform .16s;
+  z-index: 5;
+  box-shadow: 0 .3em .9em rgba(0, 0, 0, .45);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ===== 와이드 사이드 패널 ===== */
+.side {
+  display: none;
+  width: 362px;
+  max-height: calc(100dvh - 40px);
+  flex-direction: column;
+  gap: 12px;
+  color: var(--ink);
+  min-height: 0;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 18px;
+  padding: 13px 14px 11px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .35);
+  backdrop-filter: blur(10px);
+}
+.tape-panel { flex: 1 1 auto; min-height: 180px; }
+.guide-panel { flex: 0 1 auto; max-height: 48%; overflow-y: auto; }
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex: none;
+}
+.panel-head h2, .sheet-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: #f3f6fa;
+}
+.panel-head h2 small, .sheet-head h2 small {
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--quiet);
+  margin-left: 6px;
+  letter-spacing: 0;
+}
+.ghost-btn {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--panel-line);
+  background: rgba(255, 255, 255, .04);
+  color: var(--quiet);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ghost-btn:active { background: rgba(255, 255, 255, .1); }
+.tape-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tape-list li {
+  padding: 7px 10px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(255, 255, 255, .05);
+}
+.tape-list .t-expr {
+  font-size: 12px;
+  color: var(--quiet);
+  line-height: 1.45;
+  word-break: break-word;
+}
+.tape-list .t-res {
+  margin-top: 2px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffd28a;
+  word-break: break-word;
+}
+.tape-empty {
+  padding: 18px 8px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--quiet);
+}
+.guide-panel ul { margin: 0; padding: 0 0 0 16px; display: flex; flex-direction: column; gap: 5px; }
+.guide-panel li { font-size: 12.5px; line-height: 1.55; color: #d4dde9; }
+.guide-panel li b { color: #fff; }
+.guide-panel code, .usage-body code {
+  font-family: "JetBrains Mono", "Noto Sans CJK KR", monospace;
+  font-size: .92em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, .09);
+  color: #ffe0b0;
+  white-space: nowrap;
+}
+
+/* ===== 시트(모달) ===== */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(3, 7, 12, .66);
+  backdrop-filter: blur(2px);
+}
+.overlay.open { display: flex; }
+.sheet {
+  width: min(100%, 600px);
+  max-height: 86dvh;
+  overflow-y: auto;
+  background: #16202e;
+  color: var(--ink);
+  border-radius: 22px 22px 0 0;
+  padding: 15px 18px calc(22px + env(safe-area-inset-bottom));
+  box-shadow: 0 -14px 46px rgba(0, 0, 0, .55);
+  border-top: 1px solid rgba(255, 255, 255, .08);
+  -webkit-overflow-scrolling: touch;
+}
+.sheet-head {
+  position: sticky;
+  top: -15px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0 10px;
+  margin: -6px 0 8px;
+  background: linear-gradient(180deg, #16202e 82%, rgba(22, 32, 46, 0));
+}
+.sheet-actions { display: flex; gap: 8px; align-items: center; }
+.xbtn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--panel-line);
+  background: rgba(255, 255, 255, .06);
+  color: var(--ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+.xbtn:active { background: rgba(255, 255, 255, .14); }
+.usage-body h3 {
+  margin: 16px 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffd28a;
+  letter-spacing: -.01em;
+}
+.usage-body h3:first-child { margin-top: 4px; }
+.usage-body ul { margin: 0; padding: 0 0 0 17px; display: flex; flex-direction: column; gap: 5px; }
+.usage-body li { font-size: 13.5px; line-height: 1.68; color: #d9e2ee; }
+.usage-body li b { color: #fff; }
+.aux-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 6px;
+  font-size: 12.5px;
+}
+.aux-table th, .aux-table td {
+  padding: 5px 6px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+  color: #cfd9e6;
+  line-height: 1.4;
+}
+.aux-table th { color: var(--quiet); font-weight: 600; }
+.aux-table td b { color: #fff; }
+.aux-table td.or { color: #ffc478; font-weight: 600; }
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+.pref-row b { display: block; font-size: 14px; color: #f3f6fa; }
+.pref-col { flex-direction: column; align-items: stretch; gap: 9px; }
+.pref-col .seg { justify-content: flex-start; }
+.pref-col .seg button { flex: 1; min-width: 0; height: 40px; }
+.pref-row small { display: block; margin-top: 2px; font-size: 12px; color: var(--quiet); line-height: 1.45; }
+.pref-row input[type="number"] {
+  width: 96px;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--panel-line);
+  background: rgba(255, 255, 255, .06);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
+}
+.seg { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+.seg button {
+  min-width: 40px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid var(--panel-line);
+  background: rgba(255, 255, 255, .05);
+  color: var(--quiet);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.seg button.on { background: #f59a1a; border-color: #f59a1a; color: #1b1203; }
+.toggle {
+  width: 54px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-line);
+  background: rgba(255, 255, 255, .08);
+  position: relative;
+  cursor: pointer;
+  flex: none;
+}
+.toggle span {
+  position: absolute;
+  left: 4px;
+  top: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #8996a8;
+  transition: transform .15s, background .15s;
+}
+.toggle[aria-checked="true"] { background: rgba(245, 154, 26, .35); border-color: #f59a1a; }
+.toggle[aria-checked="true"] span { transform: translateX(21px); background: #ffc062; }
+.pref-note { margin: 12px 0 0; font-size: 12px; color: var(--quiet); line-height: 1.5; }
+.pref-note code { font-family: "JetBrains Mono", monospace; color: #ffd28a; }
+
+/* ===== 와이드 레이아웃 ===== */
+@media (min-width: 940px) and (min-height: 560px) {
+  :root { --w: min(392px, calc((100dvh - 30px) / 1.96)); }
+  .app { flex-direction: row; gap: 30px; padding: 12px 20px; }
+  .strip { display: none; }
+  .side { display: flex; height: calc(var(--w) * 1.79); }
+  .overlay { align-items: center; }
+  .sheet { border-radius: 20px; max-height: 88dvh; }
+  .sheet-head { top: -15px; }
+}
+@media (max-width: 380px) {
+  .strip-brand small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="strip">
+    <div class="strip-brand">PRO 4065 <small>현장 건축 계산기</small></div>
+    <div class="strip-actions">
+      <button class="pill-btn" id="btnTape" type="button">Tape</button>
+      <button class="pill-btn accent" id="btnUsage" type="button">사용법</button>
+    </div>
+  </div>
+
+  <section class="calc" id="calc" aria-label="PRO 4065 현장 건축 계산기">
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="bumper">
+      <div class="speaker" aria-hidden="true"></div>
+      <div class="body">
+        <div class="face">
+          <div class="brand">
+            <div class="brand-text">
+              <div class="brand-name">PRO 4065 <span class="brand-ko">현장 건축 계산기</span></div>
+              <div class="brand-sub">MODEL 4065 · FIELD CONSTRUCTION CALCULATOR</div>
+            </div>
+            <svg class="mark" viewBox="0 0 48 40" aria-hidden="true">
+              <path d="M6 4h8.5v24H40v8H6z" fill="none" stroke="currentColor" stroke-width="3.3" stroke-linejoin="round"/>
+              <path d="M14.5 28L33 9.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M24 32h11M28 26v8" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".75"/>
+            </svg>
+          </div>
+          <div class="lcd-frame">
+            <div class="lcd" id="lcd" data-size="xl" aria-live="polite">
+              <div class="lcd-top">
+                <span class="ind" id="indConv">CONV</span>
+                <span class="ind" id="indMem">M</span>
+                <span class="ind" id="indM1">M1</span>
+                <span class="ind" id="indM2">M2</span>
+                <span class="ind" id="indM3">M3</span>
+                <span class="ind" id="indDms">DMS</span>
+                <span class="ind ind-err" id="indErr">ERR</span>
+                <span class="lcd-top-right"><span class="ind dim" id="indFrac">1/16</span></span>
+              </div>
+              <div class="lcd-sub" id="lcdSub"></div>
+              <div class="lcd-main" id="lcdMain"><span class="num">0</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="topctl">
+          <div class="reset-wrap" id="resetWrap">
+            <span class="reset-label">RESET</span>
+            <button class="reset-dot" id="resetDot" type="button" aria-label="RESET 초기화 — 두 번 탭"></button>
+          </div>
+          <button class="pillkey off" data-k="off" type="button" aria-label="Off 절전"><span class="pill-lbl">Off</span></button>
+          <button class="pillkey onc" data-k="onc" type="button" aria-label="On/C 지우기"><span class="pill-lbl">On/C</span></button>
+        </div>
+
+        <div class="keys" id="keys"></div>
+        <div class="footer">PRO 4065 · 현장 건축 계산기</div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side" aria-label="계산 기록과 사용법">
+    <section class="panel tape-panel">
+      <div class="panel-head">
+        <h2>Tape <small>계산 기록</small></h2>
+        <button class="ghost-btn" id="tapeClearWide" type="button">비우기</button>
+      </div>
+      <ol class="tape-list" id="tapeListWide"></ol>
+    </section>
+    <section class="panel guide-panel">
+      <div class="panel-head">
+        <h2>사용법 <small>빠른 안내</small></h2>
+        <button class="ghost-btn" id="usageWide" type="button">전체 보기</button>
+      </div>
+      <ul>
+        <li>숫자 뒤 단위: <code>3 m</code>, <code>3000 Conv Yds</code>(mm), <code>8 Feet 6 Inch</code></li>
+        <li><b>지붕</b> <code>1000 Rise</code> <code>3000 Run</code> → <code>Diag</code> <code>3162.3 mm</code> · <code>Pitch</code> <code>18.4°</code></li>
+        <li><b>계단</b> <code>2800 Stair</code> → <code>16 RISERS</code> · 반복하면 챌판·디딤판·수평·스트링거·각도</li>
+        <li><b>보조</b> <code>Conv</code>를 누른 뒤 키: <code>Conv 7</code> Riser Ht, <code>Conv 8</code> Floor Ht, <code>Conv 5</code> Studs o.c.</li>
+        <li><b>기록</b> <code>=</code>와 기능 계산은 Tape에 쌓입니다 · <code>Conv =</code>로 열기</li>
+      </ul>
+    </section>
+  </aside>
+</div>
+
+<!-- 사용법 시트 -->
+<div class="overlay" id="ovUsage" role="dialog" aria-modal="true" aria-label="사용법">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>사용법 <small>PRO 4065 현장 건축 계산기</small></h2>
+      <button class="xbtn" data-close="ovUsage" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="usage-body">
+      <h3>기본 입력과 단위</h3>
+      <ul>
+        <li>숫자 뒤 단위 키: <code>3 m</code> · <code>50 Conv m</code>(cm) · <code>3000 Conv Yds</code>(mm) · <code>8 Feet 6 Inch</code> · <code>12 Yds</code></li>
+        <li>단위 없이 숫자만 넣고 <b>Rise·Run·Length·Width·Height·Stair</b> 등을 누르면 <b>mm</b>로 들어갑니다. (예: <code>3000 Run</code>)</li>
+        <li>값이 표시된 상태에서 단위 키를 누르면 바로 변환됩니다. 예: <code>1.5 m</code> → <code>Feet</code> → <code>4' 11 1/16"</code></li>
+        <li>분수: <code>5 Inch 3 / 8</code> → <code>5 3/8 IN</code> · <code>8 Feet 6 Inch 1 / 2 Inch</code> → <code>8' 6 1/2"</code> · 해상도 1/16 기본(<code>Conv Stor</code>에서 1/2~1/64)</li>
+      </ul>
+      <h3>사칙연산 · 단위 계산</h3>
+      <ul>
+        <li><code>1 m + 50 cm =</code> → <code>1.500 m</code> · <code>2 Feet + 6 Inch =</code> → <code>2' 6"</code></li>
+        <li>길이×길이=면적(㎡/ft²) · 면적×길이=체적(㎥/yd³) · 길이÷길이=비율</li>
+        <li><code>Conv %</code> x² · <code>Conv ⌫</code> √x · <code>Conv ÷</code> 1/x · <code>Conv −</code> +/− · <code>Conv +</code> π · <code>Conv .</code> dms↔deg · <code>Conv /</code> frac</li>
+        <li><code>200 + 10 %</code> → 220 (200의 10%) · <code>200 × 10 %</code> → 20 · <code>50 %</code> → 0.5</li>
+      </ul>
+      <h3>지붕 · 직각삼각형</h3>
+      <ul>
+        <li><code>1000 Rise</code> → <code>3000 Run</code> → <code>Diag</code> <code>3162.3 mm</code> → <code>Pitch</code> <code>18.4°</code></li>
+        <li><code>Pitch</code>를 다시 누르면 <code>4 : 12</code> → <code>33.3 %</code> → <code>18.4°</code> 순환 · 피치 직접 입력은 <code>4 Pitch</code>(4:12)</li>
+        <li><code>Hip/V</code> 반복 → 힙·밸리 길이 → 플럼 컷 → 시트 컷 · <code>Conv Hip/V</code> 힙 피치</li>
+        <li><code>Jack</code> 반복 → OC 간격(Studs o.c., 기본 406 mm) 기준 잭 서까래 길이 목록</li>
+        <li><code>Conv Diag</code> 지붕 면적(경사계수) · <code>Conv Run</code> 정다각형 · <code>Conv Pitch</code> 경사 % · <code>Conv Rise</code> R/Wall</li>
+      </ul>
+      <h3>계단</h3>
+      <ul>
+        <li><code>2800 Stair</code> → <code>16 RISERS</code> (챌판 <code>175 mm</code>)</li>
+        <li><code>Stair</code> 반복 → 단수 → 실제 챌판 → 디딤판 수 → 수평 총 길이 → 스트링거 대각 → 경사각</li>
+        <li><code>Conv 8</code> Floor Ht(mm) · <code>Conv 7</code> Riser Ht(<code>18</code>=18 cm, <code>180</code>=180 mm) · <code>Conv 9</code> Tread W(mm, 기본 280)</li>
+        <li><code>Conv Stair</code> Riser Limited → 최대 챌판 높이(Prefs, 기본 190 mm) 기준으로 계산</li>
+      </ul>
+      <h3>원 · 호</h3>
+      <ul>
+        <li><code>3000 Circ</code> → 원둘레 → <code>Circ</code> 면적 → 반지름 → 지름 순환</li>
+        <li><code>2000 Arc</code>(반지름) → <code>45 Arc</code>(중심각°) → <code>Arc</code> 반복: 호 길이 → 현 길이 → 반지름 → 중심각</li>
+        <li><code>Conv Circ</code> 원기둥·원뿔 체적(지름 + 높이) · <code>Conv Arc</code> 반지름 설정/표시</li>
+      </ul>
+      <h3>자재 계산</h3>
+      <ul>
+        <li><b>Length · Width · Height</b>: 치수 입력 후 각 키로 저장(<code>4000 Length 3000 Width 2400 Height</code>), 빈 채로 누르면 면적/체적 요약</li>
+        <li><code>Conv Length</code> Blocks → 면적 기준 표준 블록(190×390 mm) 장수/중량 순환 · 블록 무게는 <code>Conv 4</code>(lb)</li>
+        <li><code>Conv Height</code> Drywall → 4×8 → 4×9 → 4×12 ft 석고보드 장수 순환</li>
+        <li><code>Conv Width</code> Footing → 콘크리트 체적 ㎥ → yd³ → 톤 순환 · <code>Conv 6</code> 콘크리트 톤</li>
+        <li><code>Conv 5</code> Studs o.c. → 벽 길이/면적 결과에서 OC 간격 기준 스터드 본수</li>
+        <li><code>Conv 8</code> Bd Ft → 체적 결과에서 보드피트(1 Bd Ft = 144 in³) · 입력이 있으면 Floor Ht 저장</li>
+        <li><code>Conv 0</code> Cost → 단가(원) 입력 후 <code>Conv 0</code> 저장, 수량·면적·체적 결과에서 <code>Conv 0</code> → 총액</li>
+      </ul>
+      <h3>컴파운드 마이터</h3>
+      <ul>
+        <li><code>38 Conv Comp Miter</code> → 스프링 앵글 38° · <code>90 Comp Miter</code> → 코너 90°</li>
+        <li><code>Comp Miter</code> 반복 → 마이터각 → 베벨각 (예: S38/C90 → 31.6° / 33.9°)</li>
+      </ul>
+      <h3>메모리 · 기록 · 전원</h3>
+      <ul>
+        <li><code>M+</code> 더하기 · <code>Conv M+</code> 빼기(M−) · <code>Rcl</code> 불러오기 · <code>Conv Rcl</code> 불러오고 지우기(M-R/C)</li>
+        <li><code>Stor</code> 다음 <code>1·2·3</code> → M1~M3 저장 · <code>Rcl</code> 다음 <code>1·2·3</code> → M1~M3 불러오기</li>
+        <li><code>Conv =</code> Tape 열기 · <code>Conv ×</code> Clear All(계산값·메모리 초기화) · <code>Conv Stor</code> Prefs</li>
+        <li><code>On/C</code> 한 번: 현재 입력 지우기 · 두 번: 식·모드 클리어 · <code>Off</code> 절전(아무 키나 깨움)</li>
+        <li><code>RESET</code> 점 두 번 탭: 설정·메모리·Tape 전체 초기화</li>
+      </ul>
+      <h3>보조(Conv) 기능 표</h3>
+      <table class="aux-table" id="auxTable"></table>
+      <p class="pref-note">저장: 메모리 <code>cm4065_m_*</code> · 설정 <code>cm4065_prefs_*</code> · 기록 <code>cm4065_tape_log</code> (사용자 조작 시에만 저장)</p>
+    </div>
+  </div>
+</div>
+
+<!-- Prefs 시트 -->
+<div class="overlay" id="ovPrefs" role="dialog" aria-modal="true" aria-label="환경설정">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Prefs <small>환경설정</small></h2>
+      <button class="xbtn" data-close="ovPrefs" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="pref-row pref-col">
+      <div><b>분수 해상도</b><small>피트·인치 분수 표시 정밀도 (기본 1/16)</small></div>
+      <div class="seg" id="prefFrac"></div>
+    </div>
+    <div class="pref-row">
+      <div><b>키 클릭음</b><small>기본은 무음입니다</small></div>
+      <button class="toggle" id="prefSound" type="button" role="switch" aria-checked="false" aria-label="키 클릭음"><span></span></button>
+    </div>
+    <label class="pref-row">
+      <div><b>Studs o.c. 간격 (mm)</b><small>Jack 서까래 간격에도 사용 · 기본 406 mm (16")</small></div>
+      <input type="number" id="prefStudOC" min="100" max="1200" step="1" inputmode="numeric">
+    </label>
+    <label class="pref-row">
+      <div><b>최대 챌판 높이 (mm)</b><small>Conv Stair(Riser Limited) 기준 · 기본 190 mm</small></div>
+      <input type="number" id="prefMaxRiser" min="100" max="250" step="5" inputmode="numeric">
+    </label>
+    <label class="pref-row">
+      <div><b>블록 무게 (lb)</b><small>Blocks 중량 추정 · 기본 35 lb (약 15.9 kg) · 표준 블록 190×390 mm</small></div>
+      <input type="number" id="prefBlockLbs" min="1" max="300" step="1" inputmode="numeric">
+    </label>
+    <p class="pref-note">변경 즉시 저장됩니다 · <code>cm4065_prefs_*</code></p>
+  </div>
+</div>
+
+<!-- Tape 시트 -->
+<div class="overlay" id="ovTape" role="dialog" aria-modal="true" aria-label="계산 기록">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Tape <small>계산 기록</small></h2>
+      <div class="sheet-actions">
+        <button class="ghost-btn" id="tapeClearSheet" type="button">비우기</button>
+        <button class="xbtn" data-close="ovTape" type="button" aria-label="닫기">✕</button>
+      </div>
+    </div>
+    <ol class="tape-list" id="tapeListSheet"></ol>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+     1. 단위 상수 · 기본 유틸
+  ============================================================ */
+  var U = { m: 1, cm: 0.01, mm: 0.001, "in": 0.0254, ft: 0.3048, yd: 0.9144 };
+  var AREA_FT2 = 0.09290304;
+  var ACRE = 4046.8564224;
+  var YD3 = 0.764554857984;
+  var BDFT = 144 * Math.pow(0.0254, 3); // 0.002359737216 m³
+  var LB = 0.45359237;
+  var TON_US = 907.18474;
+  var CONCRETE_T_M3 = 2.4;
+  var PI = Math.PI;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = b; b = a % b; a = t; } return a || 1; }
+  function trimNum(x, maxDec) {
+    if (!isFinite(x)) return "Err";
+    x = Number(x);
+    if (Math.abs(x) < 1e-9) x = 0;
+    var s = x.toFixed(maxDec);
+    if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+    if (s === "-0") s = "0";
+    return s;
+  }
+  function fixedNum(x, dec) {
+    var s = Number(x).toFixed(dec);
+    if (/^-0(\.0+)?$/.test(s)) s = s.slice(1);
+    return s;
+  }
+  function formatKRW(x) {
+    var n = Math.round(x);
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+
+  /* 값: { v, L, M, A }  — v는 SI(m, kg, 도) 기준, L=길이 지수, M=질량 지수, A=각도 지수 */
+  function V(v, L, M, A) { return { v: v, L: L || 0, M: M || 0, A: A || 0 }; }
+  function cloneV(x) { return x ? { v: x.v, L: x.L, M: x.M, A: x.A } : null; }
+  function isPlain(x) { return !!x && x.L === 0 && x.M === 0 && x.A === 0; }
+  function isLen(x) { return !!x && x.L === 1 && x.M === 0 && x.A === 0; }
+
+  /* ============================================================
+     2. 상태 · 저장
+  ============================================================ */
+  var LS = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  var PREF_KEYS = [
+    "cm4065_prefs_frac", "cm4065_prefs_sound", "cm4065_prefs_studoc",
+    "cm4065_prefs_blocklbs", "cm4065_prefs_maxriser", "cm4065_prefs_costrate"
+  ];
+  var MEM_KEYS = ["cm4065_m_main", "cm4065_m_1", "cm4065_m_2", "cm4065_m_3"];
+  var TAPE_KEY = "cm4065_tape_log";
+
+  var S, G;
+
+  function freshGeom() {
+    return {
+      roofTaped: {},
+      hipIdx: -1,
+      jackIdx: -1, jackKey: "", jackTaped: false,
+      polyR: null, polyN: 2,
+      miterTaped: "",
+      mat: { L: null, W: null, H: null }, matIdx: 0,
+      blocksArea: null, blocksIdx: 0,
+      dryArea: null, dryIdx: 0,
+      footVol: null, footIdx: 0,
+      studLen: null,
+      stairTapedKey: "",
+      colIdx: 0
+    };
+  }
+
+  function initState() {
+    S = {
+      acc: null, op: null, ent: null,
+      disp: { main: "0", unit: "", sub: "", val: null },
+      errMsg: "", sub: "", tapeExpr: "", fresh: false,
+      lastOp: null, lastOperand: null,
+      conv: false, unit: "mm", areaForce: null, wtForce: null, dms: false,
+      roofMode: -1, onCArm: false,
+      sleep: false,
+      memory: null, mreg: [null, null, null],
+      storArm: null, rclArm: false, armT: null,
+      onCTime: 0, resetArmT: null,
+      prefs: { frac: 16, sound: false, studOC: 406, blockLbs: 35, maxRiser: 190, costRate: null },
+      tape: [],
+      roof: { rise: null, run: null, diag: null, pitch: null },
+      stair: { floor: null, riser: null, tread: 280, idx: -1, limited: false },
+      circ: { dia: null, idx: -1 },
+      arc: { radius: null, angle: null, idx: -1 },
+      miter: { spring: 45, corner: 90, idx: -1 }
+    };
+    G = freshGeom();
+  }
+
+  function parseMem(str) {
+    if (!str) return null;
+    try {
+      var o = JSON.parse(str);
+      if (o && typeof o.v === "number" && isFinite(o.v) &&
+        [0, 1, 2, 3].indexOf(o.L) >= 0 && [0, 1].indexOf(o.M) >= 0 && [0, 1].indexOf(o.A) >= 0) {
+        return V(o.v, o.L, o.M, o.A);
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function loadSession() {
+    var frac = parseInt(LS.get("cm4065_prefs_frac", "16"), 10);
+    if ([2, 4, 8, 16, 32, 64].indexOf(frac) >= 0) S.prefs.frac = frac;
+    S.prefs.sound = LS.get("cm4065_prefs_sound", "off") === "on";
+    var oc = parseFloat(LS.get("cm4065_prefs_studoc", "406"));
+    if (isFinite(oc) && oc >= 100 && oc <= 1200) S.prefs.studOC = oc;
+    var bl = parseFloat(LS.get("cm4065_prefs_blocklbs", "35"));
+    if (isFinite(bl) && bl > 0 && bl <= 300) S.prefs.blockLbs = bl;
+    var mr = parseFloat(LS.get("cm4065_prefs_maxriser", "190"));
+    if (isFinite(mr) && mr >= 100 && mr <= 250) S.prefs.maxRiser = mr;
+    var cr = parseFloat(LS.get("cm4065_prefs_costrate", ""));
+    if (isFinite(cr) && cr >= 0) S.prefs.costRate = cr;
+    S.memory = parseMem(LS.get("cm4065_m_main", null));
+    S.mreg = [
+      parseMem(LS.get("cm4065_m_1", null)),
+      parseMem(LS.get("cm4065_m_2", null)),
+      parseMem(LS.get("cm4065_m_3", null))
+    ];
+    try {
+      var t = JSON.parse(LS.get(TAPE_KEY, "[]"));
+      if (Array.isArray(t)) {
+        S.tape = t.filter(function (x) { return x && typeof x.expr === "string" && typeof x.result === "string"; }).slice(0, 40);
+      }
+    } catch (e) {}
+  }
+
+  function saveMem(key, val) {
+    var k = "cm4065_m_" + key;
+    if (!val) LS.del(k);
+    else LS.set(k, JSON.stringify({ v: val.v, L: val.L, M: val.M, A: val.A }));
+  }
+
+  /* ============================================================
+     3. 형식 · 표시
+  ============================================================ */
+  function isImp() { return S.unit === "in" || S.unit === "ftin" || S.unit === "ft" || S.unit === "yd"; }
+
+  function fmtFracPart(num, den) {
+    if (!num) return "";
+    var g = gcd(num, den); num = Math.round(num / g); den = Math.round(den / g);
+    return den === 1 ? String(num) : num + "/" + den;
+  }
+  function fmtInchesFrac(totalIn, den, style) {
+    var neg = totalIn < -1e-9;
+    var abs = Math.abs(totalIn);
+    var ticks = Math.round(abs * den);
+    if (style === "ftin") {
+      var perFt = 12 * den;
+      var ft = Math.floor(ticks / perFt);
+      var remT = ticks - ft * perFt;
+      var inch = Math.floor(remT / den);
+      var num = remT - inch * den;
+      var frac = fmtFracPart(num, den);
+      var s;
+      if (ft === 0) s = inch + (frac ? " " + frac : "") + "\"";
+      else s = ft + "' " + inch + (frac ? " " + frac : "") + "\"";
+      return (neg ? "-" : "") + s;
+    }
+    var whole = Math.floor(ticks / den);
+    var num2 = ticks - whole * den;
+    var frac2 = fmtFracPart(num2, den);
+    return (neg ? "-" : "") + whole + (frac2 ? " " + frac2 : "") + " IN";
+  }
+  function fmtLinear(m) {
+    var a = Math.abs(m);
+    switch (S.unit) {
+      case "m": return { main: fixedNum(m, 3), unit: "m" };
+      case "cm": return { main: trimNum(m * 100, 2), unit: "cm" };
+      case "yd": return { main: trimNum(m / 0.9144, 3), unit: "yd" };
+      case "ft": return { main: trimNum(m / 0.3048, 3), unit: "ft" };
+      case "in": return { main: fmtInchesFrac(m / 0.0254, S.prefs.frac, "in"), unit: "" };
+      case "ftin": return { main: fmtInchesFrac(m / 0.0254, S.prefs.frac, "ftin"), unit: "" };
+      case "mm":
+      default:
+        var x = m * 1000;
+        return { main: (a * 1000 >= 100) ? trimNum(x, 1) : trimNum(x, 2), unit: "mm" };
+    }
+  }
+  function fmtAngle(deg) {
+    if (S.dms) {
+      var neg = deg < 0; var x = Math.abs(deg);
+      var d = Math.floor(x); var mf = (x - d) * 60; var m = Math.floor(mf); var s = Math.round((mf - m) * 60);
+      if (s === 60) { s = 0; m++; }
+      if (m === 60) { m = 0; d++; }
+      return (neg ? "-" : "") + d + "° " + m + "' " + s + "\"";
+    }
+    return trimNum(deg, 1) + "°";
+  }
+  function fmtWeight(kg) {
+    var wt = S.wtForce || "kg";
+    if (wt === "lb") return { main: trimNum(kg / LB, 2), unit: "lb" };
+    if (wt === "mton") return { main: trimNum(kg / 1000, 3), unit: "t" };
+    if (wt === "ton") return { main: trimNum(kg / TON_US, 2), unit: "ton" };
+    return { main: trimNum(kg, 2), unit: "kg" };
+  }
+  function fmtValue(val) {
+    if (!val) return { main: "0", unit: "" };
+    var v = val.v, L = val.L, M = val.M, A = val.A;
+    if (A === 1 && L === 0 && M === 0) return { main: fmtAngle(v), unit: "" };
+    if (L === 0 && M === 0) return { main: trimNum(v, 5), unit: "" };
+    if (M === 1 && L === 0) return fmtWeight(v);
+    if (L === 1 && M === 0) return fmtLinear(v);
+    if (L === 2 && M === 0) {
+      if (S.areaForce === "acre") return { main: trimNum(v / ACRE, 4), unit: "acre" };
+      if (isImp()) return { main: trimNum(v / AREA_FT2, 2), unit: "ft²" };
+      return { main: trimNum(v, 3), unit: "m²" };
+    }
+    if (L === 3 && M === 0) {
+      if (isImp()) return { main: trimNum(v / YD3, 3), unit: "yd³" };
+      return { main: trimNum(v, 3), unit: "m³" };
+    }
+    return { main: trimNum(v, 4), unit: "" };
+  }
+  function shortVal(val) {
+    if (!val) return "0";
+    var f = fmtValue(val);
+    if (f.unit === "acre" || S.areaForce === "acre") f.unit = "acre";
+    return f.main + (f.unit ? " " + f.unit : "");
+  }
+  function fl(m) { var f = fmtLinear(m); return f.main + (f.unit ? " " + f.unit : ""); }
+  function fa(m2) { var f = fmtValue(V(m2, 2, 0, 0)); return f.main + (f.unit ? " " + f.unit : ""); }
+  function faMetric(m2) { return trimNum(m2, 3) + " m²"; }
+
+  /* ============================================================
+     4. 계산 엔진
+  ============================================================ */
+  var el = {};
+  var toastTimer = null;
+
+  function viewOf(val, sub) { return { val: cloneV(val), main: fmtValue(val).main, unit: fmtValue(val).unit, sub: sub || "" }; }
+  function setDispVal(val, sub) {
+    var f = fmtValue(val);
+    S.disp = { main: f.main, unit: f.unit, sub: sub || "", val: cloneV(val) };
+    S.sub = sub || ""; S.ent = null; S.errMsg = "";
+  }
+  function setDispText(main, unit, sub, val) {
+    S.disp = { main: String(main), unit: unit || "", sub: sub || "", val: val ? cloneV(val) : null };
+    S.sub = sub || ""; S.ent = null; S.errMsg = "";
+  }
+  function hint(msg) { S.sub = msg; if (!S.ent) S.disp.sub = msg; render(); }
+  function error(msg) {
+    S.errMsg = msg; S.ent = null; S.op = null; S.acc = null; S.tapeExpr = "";
+    S.disp = { main: "0", unit: "", sub: "", val: null };
+    S.fresh = true;
+    render();
+  }
+  function clearErr() { if (S.errMsg) { S.errMsg = ""; } }
+  function toast(msg) {
+    if (!el.toast) return;
+    el.toast.textContent = msg;
+    el.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove("show"); }, 1400);
+  }
+
+  /* ---- 입력 항목 ---- */
+  function newEntry() {
+    if (S.ent) return S.ent;
+    if (S.fresh) {
+      S.fresh = false; S.unit = "mm"; S.areaForce = null; S.wtForce = null;
+      S.tapeExpr = ""; S.sub = ""; S.lastOp = null; S.lastOperand = null;
+      G.blocksArea = null; G.dryArea = null; G.footVol = null; G.studLen = null;
+      G.jackIdx = -1; G.jackKey = ""; G.roofTaped = {};
+    }
+    var isFirst = (S.op == null && S.acc == null);
+    if (isFirst) { S.sub = ""; S.tapeExpr = ""; S.lastOp = null; S.lastOperand = null; }
+    S.ent = {
+      buf: "", val: null, plain: true, lastUnit: null, hadFeet: false,
+      mode: "num", fnum: null, fden: "", neg: false, isFirst: isFirst, unitSet: false
+    };
+    return S.ent;
+  }
+  function signedValOf(e) {
+    var v = cloneV(e.val || V(0));
+    if (e.neg) v.v = -v.v;
+    return v;
+  }
+  function fracPreviewVal(e) {
+    var f = 0;
+    if (e.fnum != null && e.fden !== "") f = parseFloat(e.fnum) / parseFloat(e.fden);
+    var base = e.val ? e.val.v : 0;
+    var v = base + (e.lastUnit ? f * U[e.lastUnit] : 0);
+    if (e.neg) v = -v;
+    return V(v, 1, 0, 0);
+  }
+  function entryView() {
+    var e = S.ent;
+    var sub = S.sub || (S.op ? S.tapeExpr : "");
+    if (e.mode === "frac") {
+      if (e.fden !== "" && e.lastUnit) {
+        var vw = fmtValue(fracPreviewVal(e));
+        return { main: vw.main, unit: vw.unit, sub: sub };
+      }
+      var b = e.val ? fmtValue(signedValOf(e)) : { main: "0", unit: "" };
+      return { main: b.main + " " + e.fnum + "/", unit: b.unit, sub: sub || "분모를 입력하세요" };
+    }
+    if (e.buf !== "") {
+      return { main: (e.neg ? "-" : "") + e.buf, unit: "", sub: sub };
+    }
+    if (e.val) {
+      var f = fmtValue(signedValOf(e));
+      return { main: f.main, unit: f.unit, sub: sub };
+    }
+    return { main: "0", unit: "", sub: sub };
+  }
+  function entryValue() {
+    var e = S.ent; if (!e) return null;
+    if (e.mode === "frac" && e.fden !== "" && e.lastUnit) {
+      var f = parseFloat(e.fnum) / parseFloat(e.fden);
+      if (!e.val) e.val = V(0, 1, 0, 0);
+      if (e.val.L === 1) e.val.v += f * U[e.lastUnit];
+      e.mode = "num"; e.fnum = null; e.fden = "";
+    }
+    var val;
+    if (e.val) {
+      if (e.buf !== "") {
+        var n = parseFloat(e.buf);
+        if (!isNaN(n)) {
+          if (e.val.L === 1 && e.lastUnit) e.val.v += n * U[e.lastUnit];
+          else e.val.v += n;
+        }
+      }
+      val = cloneV(e.val);
+    } else {
+      var m = e.buf === "" ? 0 : parseFloat(e.buf);
+      val = V(isNaN(m) ? 0 : m, 0, 0, 0);
+    }
+    if (e.neg) val.v = -val.v;
+    return val;
+  }
+  function commitEntry() {
+    if (!S.ent) return null;
+    var v = entryValue();
+    S.ent = null;
+    return v;
+  }
+  function takeSolverEntry() {
+    if (S.ent) {
+      S.acc = null; S.op = null; S.tapeExpr = ""; S.sub = "";
+      return commitEntry();
+    }
+    return null;
+  }
+  function takeAnyEntry() {
+    if (S.ent) return commitEntry();
+    return null;
+  }
+  function toMeters(v, bare) {
+    if (!v) return null;
+    if (isLen(v)) return v.v;
+    if (isPlain(v)) return v.v * U[bare || "mm"];
+    return null;
+  }
+  function toDeg(v) {
+    if (!v) return null;
+    if (v.A === 1) return v.v;
+    if (isPlain(v)) return v.v;
+    return null;
+  }
+
+  /* ---- 숫자 · 단위 ---- */
+  function pressDigit(d) {
+    clearErr();
+    var e = S.ent;
+    if (!e) {
+      e = newEntry();
+      if (d === ".") e.buf = "0.";
+      else e.buf = d;
+      render(); return;
+    }
+    if (e.mode === "frac") {
+      if (d === ".") return;
+      if (e.fden.length < 4) e.fden += d;
+      render(); return;
+    }
+    if (e.buf === "" && e.val) {
+      if (e.lastUnit && e.val.L === 1) {
+        e.buf = d;
+      } else {
+        // π 같은 단위 없는 값 뒤에 숫자: 새 항목으로 교체
+        S.ent = null;
+        pressDigit(d); return;
+      }
+      render(); return;
+    }
+    if (d === ".") {
+      if (e.buf.indexOf(".") < 0) e.buf = (e.buf === "" ? "0" : e.buf) + ".";
+    } else {
+      if (e.buf.length >= 12) { render(); return; }
+      e.buf = (e.buf === "0" ? "" : e.buf) + d;
+    }
+    render();
+  }
+  function presetFor(u) {
+    if (u === "m") return "m";
+    if (u === "cm") return "cm";
+    if (u === "mm") return "mm";
+    if (u === "yd") return "yd";
+    if (u === "ft") return "ftin";
+    if (u === "in") return "in";
+    return "mm";
+  }
+  function applyUnit(u) {
+    clearErr();
+    var e = S.ent;
+    if (e && e.buf !== "") {
+      var n = parseFloat(e.buf);
+      if (isNaN(n)) n = 0;
+      if (e.mode === "frac") { e.mode = "num"; e.fnum = null; e.fden = ""; }
+      if (!e.val) {
+        e.val = V(n * U[u], 1, 0, 0); e.plain = false;
+      } else if (e.val.L === 1) {
+        e.val.v += n * U[u];
+      } else {
+        e.val.v += n;
+      }
+      e.lastUnit = u; e.buf = "";
+      if (u === "ft") e.hadFeet = true;
+      if (!e.unitSet && e.isFirst) { S.unit = presetFor(u); e.unitSet = true; }
+      else if (!e.unitSet && !e.isFirst) { e.unitSet = true; }
+      S.sub = S.op ? S.tapeExpr + " …" : "";
+    } else if (e && e.val) {
+      if (e.mode === "frac") {
+        // 분수 뒤에 단위 키를 한 번 더 누른 경우: 분수만 확정하고 표시 단위는 유지 (예: 8 Feet 6 Inch 1 / 2 Inch)
+        if (e.fden !== "" && e.lastUnit) e.val.v += (parseFloat(e.fnum) / parseFloat(e.fden)) * U[e.lastUnit];
+        e.mode = "num"; e.fnum = null; e.fden = "";
+        S.sub = S.op ? S.tapeExpr + " …" : "";
+      } else if (e.isFirst && !e.unitSet) { S.unit = presetFor(u); e.unitSet = true; }
+      else if (S.op == null && S.acc == null) { S.unit = presetFor(u); }
+    } else if (!e) {
+      if (S.disp.val && isLen(S.disp.val)) {
+        S.unit = presetFor(u);
+        var d = cloneV(S.disp.val);
+        S.disp = viewOf(d, "단위 변환");
+        S.fresh = true;
+      } else {
+        S.unit = presetFor(u);
+        S.sub = "표시 단위: " + u;
+        S.disp.sub = S.sub;
+      }
+    }
+    render();
+  }
+  function pressSlash() {
+    clearErr();
+    var e = S.ent;
+    if (e && e.mode !== "frac" && e.buf !== "" && e.val && e.lastUnit) {
+      e.mode = "frac"; e.fnum = e.buf; e.buf = ""; e.fden = "";
+      S.sub = "";
+      render(); return;
+    }
+    pressOp("/");
+  }
+  function pressBack() {
+    clearErr();
+    var e = S.ent;
+    if (!e) { render(); return; }
+    if (e.mode === "frac") {
+      if (e.fden !== "") e.fden = e.fden.slice(0, -1);
+      else if (e.fnum != null) { e.buf = e.fnum; e.fnum = null; e.mode = "num"; }
+      render(); return;
+    }
+    if (e.buf !== "") { e.buf = e.buf.slice(0, -1); }
+    else { S.ent = null; S.disp = viewOf(V(0), ""); S.sub = ""; }
+    render();
+  }
+
+  /* ---- 연산 ---- */
+  function glyph(op) {
+    return { "+": "+", "-": "−", "*": "×", "/": "÷" }[op] || op;
+  }
+  function applyOp(a, op, b) {
+    if (!a || !b) return null;
+    if (op === "+" || op === "-") {
+      if (a.L !== b.L || a.M !== b.M || a.A !== b.A) return null;
+      return V(op === "+" ? a.v + b.v : a.v - b.v, a.L, a.M, a.A);
+    }
+    if (op === "*") {
+      var L = a.L + b.L, M = a.M + b.M, A = a.A + b.A;
+      if (A > 1 || L > 3 || M > 1 || (L > 0 && M > 0)) return null;
+      return V(a.v * b.v, L, M, A);
+    }
+    if (op === "/") {
+      if (b.v === 0) return null;
+      var L2 = a.L - b.L, M2 = a.M - b.M, A2 = a.A - b.A;
+      if (L2 < 0 || M2 < 0 || A2 < 0) return null;
+      return V(a.v / b.v, L2, M2, A2);
+    }
+    return null;
+  }
+  function opError(op, b) {
+    if (op === "/" && b && Math.abs(b.v) < 1e-12) error("0으로 나눌 수 없습니다");
+    else error("단위가 맞지 않습니다");
+  }
+  function disarm() {
+    S.storArm = null; S.rclArm = false;
+    clearTimeout(S.armT);
+  }
+  function pressOp(op) {
+    clearErr(); disarm();
+    var hadEntry = !!S.ent;
+    var operand = hadEntry ? commitEntry() : null;
+    if (!hadEntry) {
+      if (S.op && S.acc) {
+        S.op = op;
+        S.tapeExpr = S.tapeExpr.replace(/\S+\s*$/, glyph(op));
+        setDispVal(cloneV(S.acc), S.tapeExpr);
+        render(); return;
+      }
+      if (!S.disp.val) { render(); return; }
+      operand = cloneV(S.disp.val);
+    }
+    var token = shortVal(operand);
+    if (S.op && S.acc) {
+      var r = applyOp(S.acc, S.op, operand);
+      if (!r) { opError(S.op, operand); return; }
+      S.acc = r;
+    } else {
+      S.acc = operand;
+    }
+    S.tapeExpr = (S.tapeExpr ? S.tapeExpr + " " : "") + token + " " + glyph(op);
+    S.op = op; S.fresh = false; S.ent = null; S.areaForce = null; S.wtForce = null;
+    setDispVal(cloneV(S.acc), S.tapeExpr);
+    render();
+  }
+  function finishResult(val, expr, doTape) {
+    S.acc = null; S.op = null; S.ent = null; S.fresh = true; S.tapeExpr = "";
+    setDispVal(val, "");
+    if (doTape !== false && expr) pushTape(expr, shortVal(val));
+  }
+  function pressEquals() {
+    clearErr(); disarm();
+    var hadEntry = !!S.ent;
+    var operand = hadEntry ? commitEntry() : null;
+    if (!hadEntry && !S.op) {
+      if (S.lastOp != null && S.disp.val != null) {
+        var base = cloneV(S.disp.val);
+        var r0 = applyOp(base, S.lastOp, cloneV(S.lastOperand));
+        if (!r0) { opError(S.lastOp, S.lastOperand); return; }
+        var ex0 = shortVal(base) + " " + glyph(S.lastOp) + " " + shortVal(S.lastOperand) + " =";
+        finishResult(r0, ex0);
+        render(); return;
+      }
+      render(); return;
+    }
+    if (!hadEntry) operand = cloneV(S.disp.val || V(0));
+    if (S.op && S.acc) {
+      var r = applyOp(S.acc, S.op, operand);
+      if (!r) { opError(S.op, operand); return; }
+      var expr = (S.tapeExpr + " " + shortVal(operand) + " =").trim();
+      S.lastOp = S.op; S.lastOperand = operand;
+      finishResult(r, expr);
+    } else {
+      var v = operand || cloneV(S.disp.val) || V(0);
+      finishResult(v, "", false);
+    }
+    render();
+  }
+  function pressPercent() {
+    clearErr(); disarm();
+    var hadEntry = !!S.ent;
+    var b = hadEntry ? commitEntry() : (S.disp.val ? cloneV(S.disp.val) : V(0));
+    if (S.op && S.acc) {
+      if (S.op === "+" || S.op === "-") {
+        var pct = V(S.acc.v * (b.v / 100), S.acc.L, S.acc.M, S.acc.A);
+        var r = applyOp(S.acc, S.op, pct);
+        if (!r) return error("단위가 맞지 않습니다");
+        var expr = (S.tapeExpr + " " + shortVal(b) + "% =").trim();
+        S.lastOp = S.op; S.lastOperand = pct;
+        finishResult(r, expr); render(); return;
+      }
+      if (S.op === "*" || S.op === "/") {
+        var pct2 = V(b.v / 100, b.L, b.M, b.A);
+        var r2 = applyOp(S.acc, S.op, pct2);
+        if (!r2) return opError(S.op, pct2);
+        var expr2 = (S.tapeExpr + " " + shortVal(b) + "% =").trim();
+        finishResult(r2, expr2); render(); return;
+      }
+    }
+    var p = V(b.v / 100, b.L, b.M, b.A);
+    setDispVal(p, shortVal(b) + "%");
+    S.fresh = true;
+    render();
+  }
+  function toggleSign() {
+    clearErr();
+    if (S.ent) { S.ent.neg = !S.ent.neg; render(); return; }
+    if (S.disp.val) {
+      var v = cloneV(S.disp.val); v.v = -v.v;
+      setDispVal(v, "+/− 부호 반전 · " + shortVal(v));
+      S.fresh = true;
+      render();
+    }
+  }
+  function insertPi() {
+    clearErr();
+    if (S.fresh) {
+      S.fresh = false; S.unit = "mm"; S.tapeExpr = ""; S.sub = "";
+      S.lastOp = null; S.lastOperand = null;
+      G.blocksArea = null; G.dryArea = null; G.footVol = null; G.studLen = null;
+    }
+    var isFirst = (S.op == null && S.acc == null);
+    S.ent = {
+      buf: "", val: V(PI, 0, 0, 0), plain: false, lastUnit: null, hadFeet: false,
+      mode: "num", fnum: null, fden: "", neg: false, isFirst: isFirst, unitSet: false
+    };
+    S.sub = "π = 3.14159265";
+    render();
+  }
+  function unary(kind) {
+    clearErr(); disarm();
+    var hadEntry = !!S.ent;
+    var v = hadEntry ? commitEntry() : (S.disp.val ? cloneV(S.disp.val) : null);
+    if (!v) return hint("값이 없습니다");
+    if (!hadEntry && (S.op || S.acc)) { S.op = null; S.acc = null; S.tapeExpr = ""; }
+    var r = null, label = "";
+    if (kind === "sq") {
+      if (v.A === 1) return hint("각도는 제곱할 수 없습니다");
+      var L = v.L * 2, M = v.M * 2;
+      if (L > 3 || M > 1 || (L > 0 && M > 0)) return hint("단위가 너무 큽니다");
+      r = V(v.v * v.v, L, M, 0); label = "x²";
+    } else if (kind === "sqrt") {
+      if (v.v < 0) return hint("음수의 제곱근은 없습니다");
+      if (v.A === 1 || v.L % 2 !== 0 || v.M % 2 !== 0) return hint("제곱 단위(면적·체적 등)만 √x 가능");
+      r = V(Math.sqrt(v.v), v.L / 2, v.M / 2, 0); label = "√x";
+    } else if (kind === "recip") {
+      if (v.v === 0) return error("0으로 나눌 수 없습니다");
+      if (v.A === 1 || v.L !== 0 || v.M !== 0) return hint("1/x는 단위 없는 수에만");
+      r = V(1 / v.v, 0, 0, 0); label = "1/x";
+    }
+    setDispVal(r, label + " (" + shortVal(v) + " → " + shortVal(r) + ")");
+    S.fresh = true;
+    pushTape(label + " " + shortVal(v), shortVal(r));
+    render();
+  }
+
+  /* ---- 메모리 ---- */
+  function currentValueForMem() {
+    if (S.ent) {
+      var v = commitEntry();
+      S.disp = viewOf(v, S.sub);
+      return v;
+    }
+    return S.disp.val ? cloneV(S.disp.val) : null;
+  }
+  function memAdd(sign) {
+    clearErr(); disarm();
+    var v = currentValueForMem();
+    if (!v) return hint("메모리에 넣을 값이 없습니다");
+    if (S.memory) {
+      if (S.memory.L !== v.L || S.memory.M !== v.M || S.memory.A !== v.A) return hint("메모리와 단위가 달라 더할 수 없습니다");
+      S.memory = V(S.memory.v + sign * v.v, S.memory.L, S.memory.M, S.memory.A);
+    } else {
+      S.memory = sign > 0 ? cloneV(v) : V(-v.v, v.L, v.M, v.A);
+    }
+    saveMem("main", S.memory);
+    toast(sign > 0 ? "M+" : "M−");
+    S.disp.sub = (sign > 0 ? "M+" : "M−") + " · M = " + shortVal(S.memory);
+    S.sub = S.disp.sub;
+    render();
+  }
+  function recallMain() {
+    clearErr(); disarm();
+    var m = S.memory;
+    if (m) {
+      S.ent = null;
+      setDispVal(cloneV(m), "M 메모리");
+    } else {
+      setDispText("0", "", "M 메모리 비어 있음");
+    }
+    S.fresh = !S.op;
+    S.rclArm = true;
+    clearTimeout(S.armT);
+    S.armT = setTimeout(function () { S.rclArm = false; if (!S.sleep) render(); }, 1500);
+    S.disp.sub = S.disp.sub + " · M1~M3는 이어서 1/2/3";
+    S.sub = S.disp.sub;
+    render();
+  }
+  function recallClearMain() {
+    clearErr(); disarm();
+    var m = S.memory;
+    if (!m) return hint("M 메모리가 비어 있습니다");
+    S.ent = null;
+    setDispVal(cloneV(m), "M 회수 · 메모리 지움");
+    S.memory = null; saveMem("main", null);
+    S.fresh = !S.op;
+    toast("M 회수·지움");
+    render();
+  }
+  function armStore() {
+    clearErr(); disarm();
+    var v = currentValueForMem();
+    if (!v) return hint("저장할 값이 없습니다");
+    S.storArm = v;
+    S.disp.sub = "Stor → 저장할 M번호 1 / 2 / 3 누르기";
+    S.sub = S.disp.sub;
+    clearTimeout(S.armT);
+    S.armT = setTimeout(function () { S.storArm = null; if (!S.sleep) render(); }, 2500);
+    render();
+  }
+  function doStoreTo(n) {
+    var v = S.storArm; if (!v) return;
+    S.mreg[n - 1] = cloneV(v);
+    S.storArm = null; clearTimeout(S.armT);
+    saveMem(String(n), S.mreg[n - 1]);
+    toast("M" + n + " 저장");
+    S.disp.sub = "M" + n + " 저장됨 (" + shortVal(v) + ") · Rcl 후 " + n + "으로 불러오기";
+    S.sub = S.disp.sub;
+    render();
+  }
+  function doRecallFrom(n) {
+    var v = S.mreg[n - 1];
+    S.rclArm = false; clearTimeout(S.armT);
+    if (!v) { S.disp.sub = "M" + n + " 비어 있음"; S.sub = S.disp.sub; render(); return; }
+    setDispVal(cloneV(v), "M" + n + " 불러오기");
+    S.fresh = !S.op;
+    render();
+  }
+
+  /* ---- 테이프 ---- */
+  function pushTape(expr, result) {
+    S.tape.unshift({ expr: String(expr), result: String(result) });
+    if (S.tape.length > 40) S.tape.length = 40;
+    LS.set(TAPE_KEY, JSON.stringify(S.tape));
+    renderTape();
+  }
+  function renderTape() {
+    [el.tapeListWide, el.tapeListSheet].forEach(function (list) {
+      if (!list) return;
+      list.textContent = "";
+      if (!S.tape.length) {
+        var li0 = document.createElement("li");
+        li0.className = "tape-empty";
+        li0.style.listStyle = "none";
+        li0.textContent = "아직 계산 기록이 없습니다. '=' 또는 기능 키 결과가 여기에 쌓입니다.";
+        list.appendChild(li0);
+        return;
+      }
+      S.tape.forEach(function (t) {
+        var li = document.createElement("li");
+        var e1 = document.createElement("div"); e1.className = "t-expr"; e1.textContent = t.expr;
+        var e2 = document.createElement("div"); e2.className = "t-res"; e2.textContent = t.result;
+        li.appendChild(e1); li.appendChild(e2);
+        list.appendChild(li);
+      });
+    });
+  }
+  function clearTape() {
+    S.tape = [];
+    LS.set(TAPE_KEY, "[]");
+    renderTape();
+    toast("Tape 비움");
+  }
+
+  /* ============================================================
+     5. 솔버 — 지붕 · 직삼각
+  ============================================================ */
+  function pitchDeg(r) { return Math.atan(r / 12) * 180 / PI; }
+  function roofSet(field, val) {
+    var R = S.roof;
+    if (field === "rise") {
+      R.rise = val;
+      if (R.run != null) { R.pitch = R.run !== 0 ? 12 * R.rise / R.run : null; R.diag = Math.hypot(R.rise, R.run); }
+      else if (R.diag != null && R.diag >= R.rise) { R.run = Math.sqrt(R.diag * R.diag - R.rise * R.rise); R.pitch = R.run !== 0 ? 12 * R.rise / R.run : null; }
+      else if (R.pitch != null) { R.run = R.rise * 12 / R.pitch; R.diag = Math.hypot(R.rise, R.run); }
+    } else if (field === "run") {
+      R.run = val;
+      if (R.rise != null) { R.pitch = R.run !== 0 ? 12 * R.rise / R.run : null; R.diag = Math.hypot(R.rise, R.run); }
+      else if (R.pitch != null) { R.rise = R.run * R.pitch / 12; R.diag = Math.hypot(R.rise, R.run); }
+      else if (R.diag != null && R.diag >= R.run) { R.rise = Math.sqrt(R.diag * R.diag - R.run * R.run); R.pitch = R.run !== 0 ? 12 * R.rise / R.run : null; }
+    } else if (field === "diag") {
+      R.diag = val;
+      if (R.run != null && R.diag >= R.run) { R.rise = Math.sqrt(R.diag * R.diag - R.run * R.run); R.pitch = R.run !== 0 ? 12 * R.rise / R.run : null; }
+      else if (R.rise != null && R.diag >= R.rise) { R.run = Math.sqrt(R.diag * R.diag - R.rise * R.rise); R.pitch = R.run !== 0 ? 12 * R.rise / R.run : null; }
+      else if (R.pitch != null) { var k = Math.sqrt(1 + Math.pow(R.pitch / 12, 2)); R.run = R.diag / k; R.rise = R.run * R.pitch / 12; }
+    } else if (field === "pitch") {
+      R.pitch = val;
+      if (R.run != null) { R.rise = R.run * R.pitch / 12; R.diag = Math.hypot(R.run, R.rise); }
+      else if (R.rise != null) { if (R.pitch !== 0) R.run = R.rise * 12 / R.pitch; R.diag = Math.hypot(R.run, R.rise); }
+      else if (R.diag != null) { var k2 = Math.sqrt(1 + Math.pow(R.pitch / 12, 2)); R.run = R.diag / k2; R.rise = R.run * R.pitch / 12; }
+    }
+    G.roofTaped = {};
+    G.hipIdx = -1;
+    G.jackIdx = -1; G.jackKey = ""; G.jackTaped = false;
+    S.roofMode = -1;
+  }
+  function roofSub() {
+    var R = S.roof, parts = [];
+    if (R.rise != null) parts.push("Rise " + fl(R.rise));
+    if (R.run != null) parts.push("Run " + fl(R.run));
+    if (R.diag != null) parts.push("Diag " + fl(R.diag));
+    if (R.pitch != null) parts.push("Pitch " + trimNum(pitchDeg(R.pitch), 1) + "°");
+    return parts.join(" · ");
+  }
+  function roofTapeOnce(key, expr, res) {
+    if (G.roofTaped[key]) return;
+    G.roofTaped[key] = true;
+    pushTape(expr, res);
+  }
+  function showPitch() {
+    var R = S.roof;
+    if (R.pitch == null) return hint("Rise/Run 또는 Pitch를 먼저 입력하세요");
+    var deg = pitchDeg(R.pitch), pct = R.pitch / 12 * 100, ratio = trimNum(R.pitch, 2);
+    var mode = (S.roofMode === 0 || S.roofMode === 1 || S.roofMode === 2) ? S.roofMode : 0; // 0 deg, 1 ratio, 2 pct
+    if (mode === 0) {
+      setDispVal(V(deg, 0, 0, 1), "Pitch " + ratio + " : 12 · " + trimNum(pct, 1) + "% · 다시 누르면 :12");
+      roofTapeOnce("pitch", "Pitch · Rise " + (R.rise != null ? fl(R.rise) : "-") + " · Run " + (R.run != null ? fl(R.run) : "-"), "Pitch " + trimNum(deg, 1) + "° (" + ratio + " : 12, " + trimNum(pct, 1) + "%)");
+    } else if (mode === 1) {
+      setDispText(ratio + " : 12", "", "Pitch " + trimNum(deg, 1) + "° · " + trimNum(pct, 1) + "% · 다시 누르면 %", V(deg, 0, 0, 1));
+    } else {
+      setDispText(trimNum(pct, 1) + " %", "", "Pitch " + trimNum(deg, 1) + "° · " + ratio + " : 12 · 다시 누르면 °", V(deg, 0, 0, 1));
+    }
+    S.fresh = true;
+    render();
+  }
+  function showRoofField(kind, fromInput) {
+    var R = S.roof;
+    if (R[kind] == null) {
+      hint((kind === "rise" ? "Rise" : kind === "run" ? "Run" : "Diag") + "를 계산할 값이 부족합니다");
+      return;
+    }
+    var val = V(R[kind], 1, 0, 0);
+    var sub = roofSub();
+    setDispVal(val, sub);
+    S.fresh = true;
+    if (!fromInput) {
+      var others = [];
+      if (kind !== "rise" && R.rise != null) others.push("Rise " + fl(R.rise));
+      if (kind !== "run" && R.run != null) others.push("Run " + fl(R.run));
+      if (kind !== "diag" && R.diag != null) others.push("Diag " + fl(R.diag));
+      if (R.pitch != null && kind !== "pitch") others.push("Pitch " + trimNum(pitchDeg(R.pitch), 1) + "°");
+      roofTapeOnce(kind, others.join(" · "), (kind === "rise" ? "Rise " : kind === "run" ? "Run " : "Diag ") + fl(R[kind]));
+    }
+    render();
+  }
+  function keyRoof(kind) {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var R = S.roof;
+    if (kind === "pitch") {
+      if (v) {
+        var ratio = null;
+        if (v.A === 1) ratio = 12 * Math.tan(v.v * PI / 180);
+        else if (isPlain(v)) ratio = v.v;
+        else if (isLen(v)) ratio = v.v / 0.0254;
+        if (ratio == null || !isFinite(ratio) || ratio < 0) return hint("Pitch는 숫자로 입력하세요 (예: 4 Pitch → 4:12)");
+        roofSet("pitch", ratio);
+        S.roofMode = 1;
+        showPitch();
+        toast("Pitch " + trimNum(ratio, 2) + " : 12");
+        return;
+      }
+      if (R.pitch == null) {
+        if (R.rise != null && R.run != null) roofSet("pitch", 12 * R.rise / R.run);
+        else return hint("Rise/Run 또는 Pitch를 먼저 입력하세요");
+        S.roofMode = 0;
+      } else if (S.roofMode < 0 || S.roofMode == null || isNaN(S.roofMode)) {
+        S.roofMode = 0;
+      } else {
+        S.roofMode = (S.roofMode + 1) % 3;
+      }
+      showPitch();
+      return;
+    }
+    if (v) {
+      var m = toMeters(v, "mm");
+      if (m == null) return hint((kind === "rise" ? "Rise" : kind === "run" ? "Run" : "Diag") + "에는 길이 값이 필요합니다");
+      if (kind === "run" && m === 0) return hint("Run은 0일 수 없습니다");
+      if (kind === "diag" && m <= 0) return hint("Diag는 0보다 커야 합니다");
+      roofSet(kind, m);
+      showRoofField(kind, true);
+      return;
+    }
+    if (R[kind] == null) {
+      if (kind === "rise" && R.run != null && R.pitch != null) roofSet("rise", R.run * R.pitch / 12);
+      else if (kind === "run" && R.rise != null && R.pitch != null) roofSet("run", R.rise * 12 / R.pitch);
+      else if (kind === "diag" && R.run != null && R.pitch != null) roofSet("diag", Math.hypot(R.run, R.run * R.pitch / 12));
+      else if (kind === "diag" && R.run != null && R.rise != null) roofSet("diag", Math.hypot(R.run, R.rise));
+    }
+    showRoofField(kind, false);
+  }
+  function keyHipV(conv) {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var R = S.roof;
+    if (v) {
+      var m = toMeters(v, "mm");
+      if (m != null && m > 0) roofSet("run", m);
+    }
+    if (R.pitch == null && R.rise != null && R.run != null) roofSet("pitch", 12 * R.rise / R.run);
+    if (R.run == null && R.rise != null && R.pitch != null) roofSet("run", R.rise * 12 / R.pitch);
+    if (R.pitch == null || R.run == null) return hint("Rise/Run 또는 Pitch/Run을 먼저 입력하세요");
+    var run = R.run, rise = run * R.pitch / 12;
+    var hip = Math.sqrt(2 * run * run + rise * rise);
+    var hipAngle = Math.atan2(rise, run * Math.SQRT2) * 180 / PI;
+    if (conv) {
+      setDispText(trimNum(12 * rise / (run * Math.SQRT2), 2) + " : 12", "",
+        "Ir/Pitch(힙 피치) " + trimNum(hipAngle, 1) + "° · Hip " + fl(hip) + " · 일반 Pitch " + trimNum(pitchDeg(R.pitch), 1) + "°");
+      S.fresh = true; render(); return;
+    }
+    G.hipIdx = G.hipIdx < 0 ? 0 : (G.hipIdx + 1) % 3;
+    if (G.hipIdx === 0) {
+      setDispVal(V(hip, 1, 0, 0), "Hip/Valley · Run " + fl(run) + " · Pitch " + trimNum(pitchDeg(R.pitch), 1) + "° · 다시 누르면 플럼컷");
+      roofTapeOnce("hip", "Hip/V · Run " + fl(run) + " · Pitch " + trimNum(pitchDeg(R.pitch), 1) + "°", "Hip " + fl(hip));
+    } else if (G.hipIdx === 1) {
+      setDispVal(V(hipAngle, 0, 0, 1), "플럼 컷(힙 피치) · Hip " + fl(hip) + " · 시트컷 " + trimNum(90 - hipAngle, 1) + "°");
+    } else {
+      setDispVal(V(90 - hipAngle, 0, 0, 1), "시트 컷(수평) · Hip " + fl(hip) + " · 플럼 " + trimNum(hipAngle, 1) + "°");
+    }
+    S.fresh = true;
+    render();
+  }
+  function convSlope() {
+    clearErr();
+    var v = takeSolverEntry();
+    var R = S.roof;
+    if (v) { var m = toMeters(v, "mm"); if (m != null) { roofSet("run", m); } }
+    if (R.pitch == null) return hint("Pitch 또는 Rise+Run을 먼저 입력하세요");
+    var pct = R.pitch / 12 * 100;
+    setDispText(trimNum(pct, 1) + " %", "", "Slope " + trimNum(pct, 2) + "% · " + trimNum(R.pitch, 2) + " : 12 · " + trimNum(pitchDeg(R.pitch), 1) + "°", V(pitchDeg(R.pitch), 0, 0, 1));
+    S.fresh = true; render();
+  }
+  function convRWall() {
+    clearErr();
+    var R = S.roof;
+    if (R.pitch == null && R.rise != null && R.run != null) roofSet("pitch", 12 * R.rise / R.run);
+    if (R.pitch == null) return hint("Pitch 또는 Rise+Run을 먼저 입력하세요");
+    if (R.run == null && R.rise != null) roofSet("run", R.rise * 12 / R.pitch);
+    var run = R.run != null ? R.run : 1, rise = run * R.pitch / 12;
+    setDispVal(V(rise, 1, 0, 0), "R/Wall · Run " + fl(run) + " 벽에서의 상승 · Pitch " + trimNum(pitchDeg(R.pitch), 1) + "°");
+    S.fresh = true; render();
+  }
+  function convPolygon() {
+    clearErr();
+    var v = takeSolverEntry();
+    if (v) {
+      var R = toMeters(v, "mm");
+      if (R == null || R <= 0) return hint("외접원 반지름(길이)을 입력하세요 (예: 2000 Conv Run)");
+      G.polyR = R; G.polyN = 3;
+    } else if (G.polyR != null) {
+      G.polyN = G.polyN >= 8 ? 3 : G.polyN + 1;
+    } else {
+      return hint("외접원 반지름 입력 후 Conv+Run (예: 2000 Conv+Run)");
+    }
+    var n = G.polyN, Rg = G.polyR;
+    var side = 2 * Rg * Math.sin(PI / n);
+    var across = 2 * Rg * Math.cos(PI / n);
+    var perim = side * n;
+    setDispVal(V(across, 1, 0, 0), "정" + n + "각형 대변 · R " + fl(Rg) + " · 한 변 " + fl(side) + " · 둘레 " + fl(perim) + " (다시 누르면 다음 변수)");
+    S.fresh = true; render();
+  }
+  function convRoofArea() {
+    clearErr();
+    var v = takeSolverEntry();
+    var R = S.roof;
+    if (R.pitch == null && R.rise != null && R.run != null) roofSet("pitch", 12 * R.rise / R.run);
+    if (R.pitch == null) return hint("Pitch 또는 Rise+Run을 먼저 입력하세요");
+    var area = null;
+    if (v && v.L === 2) area = v.v;
+    else if (!v && S.disp.val && S.disp.val.L === 2) area = S.disp.val.v;
+    else if (G.mat.L != null && G.mat.W != null) area = G.mat.L * G.mat.W;
+    if (area == null) return hint("평면 면적(㎡)을 표시한 뒤 Conv+Diag (또는 Length×Width 저장)");
+    var factor = Math.sqrt(1 + Math.pow(R.pitch / 12, 2));
+    var roofArea = area * factor;
+    setDispVal(V(roofArea, 2, 0, 0), "Roof 면적 · 평면 " + faMetric(area) + " × 경사계수 " + trimNum(factor, 4) + " · Pitch " + trimNum(pitchDeg(R.pitch), 1) + "°");
+    S.fresh = true;
+    pushTape("Roof " + faMetric(area) + " · Pitch " + trimNum(R.pitch, 2) + ":12", fa(roofArea));
+    render();
+  }
+  function keyJack(conv) {
+    clearErr(); disarm();
+    if (S.ent) takeSolverEntry();
+    var R = S.roof;
+    if (R.run == null || R.run <= 0) return hint("먼저 Run을 입력하세요 (Jack은 Run과 Pitch/Rise 기준)");
+    var common = R.diag;
+    if (common == null) {
+      if (R.pitch != null) common = Math.hypot(R.run, R.run * R.pitch / 12);
+      else if (R.rise != null) common = Math.hypot(R.run, R.rise);
+    }
+    if (common == null) return hint("Pitch 또는 Rise를 먼저 입력하세요");
+    var oc = S.prefs.studOC / 1000;
+    var n = Math.floor(R.run / oc + 1e-9);
+    if (n < 1) return hint("Run이 OC 간격(" + S.prefs.studOC + " mm)보다 짧습니다");
+    var key = R.run.toFixed(4) + "|" + common.toFixed(4) + "|" + oc;
+    if (G.jackKey !== key) { G.jackKey = key; G.jackIdx = -1; G.jackTaped = false; }
+    G.jackIdx = (G.jackIdx + 1) % n;
+    var len = common * ((G.jackIdx + 1) * oc / R.run);
+    setDispVal(V(len, 1, 0, 0),
+      (conv ? "Ir/Jack" : "Jack") + " " + (G.jackIdx + 1) + "/" + n + " · OC " + trimNum(oc * 1000, 0) + " mm · Common " + fl(common) + " · 다시 누르면 다음 잭");
+    S.fresh = true;
+    if (!G.jackTaped) {
+      G.jackTaped = true;
+      var list = [];
+      for (var k = 1; k <= n; k++) list.push(trimNum(common * k * oc / R.run * 1000, 1));
+      pushTape((conv ? "Ir/Jack" : "Jack") + " · Run " + fl(R.run) + " · OC " + trimNum(oc * 1000, 0) + " mm · Common " + fl(common),
+        n + "본: " + list.join(" / ") + " mm");
+    }
+    render();
+  }
+
+  /* ============================================================
+     6. 솔버 — 계단
+  ============================================================ */
+  function stairCalc(limited) {
+    var T = S.stair;
+    if (T.floor == null) return null;
+    var base = limited ? (S.prefs.maxRiser / 1000) : (T.riser != null ? T.riser : 0.18);
+    var count = limited ? Math.ceil(T.floor / base - 1e-9) : Math.round(T.floor / base);
+    if (count < 1) count = 1;
+    var actual = T.floor / count;
+    var treads = count - 1;
+    var tread = T.tread / 1000;
+    var totalRun = treads * tread;
+    var stringer = Math.hypot(totalRun, T.floor);
+    var angle = totalRun > 0 ? Math.atan2(T.floor, totalRun) * 180 / PI : 90;
+    return { count: count, actual: actual, treads: treads, tread: tread, totalRun: totalRun, stringer: stringer, angle: angle, limited: !!limited };
+  }
+  function stairTapeOnce(r, limited) {
+    var T = S.stair;
+    var key = T.floor.toFixed(4) + "|" + (T.riser != null ? T.riser.toFixed(4) : "def") + "|" + T.tread + "|" + (limited ? "L" : "N");
+    if (G.stairTapedKey === key) return;
+    G.stairTapedKey = key;
+    pushTape((limited ? "Stair Limited · 최대 " + S.prefs.maxRiser + " mm" : "Stair") + " · 층고 " + fl(T.floor),
+      r.count + " RISERS · 챌판 " + trimNum(r.actual * 1000, 1) + " mm · 디딤판 " + r.treads + " · 수평 " + trimNum(r.totalRun * 1000, 1) + " mm");
+  }
+  function showStairStep(r, i) {
+    var tag = r.limited ? "Riser Limited(최대 " + S.prefs.maxRiser + " mm)" : "Stair";
+    if (i === 0) {
+      setDispText(String(r.count), "RISERS",
+        tag + " · 챌판 " + trimNum(r.actual * 1000, 1) + " mm · 디딤판 " + r.treads + " · 수평 " + trimNum(r.totalRun * 1000, 1) + " mm · 경사 " + trimNum(r.angle, 1) + "°",
+        V(r.count, 0, 0, 0));
+      stairTapeOnce(r, r.limited);
+    } else if (i === 1) {
+      setDispVal(V(r.actual, 1, 0, 0), "실제 챌판 높이 · " + r.count + "단 · 디딤판 " + r.treads + " · Floor " + fl(S.stair.floor));
+    } else if (i === 2) {
+      setDispText(String(r.treads), "TREADS", "디딤판 수 = 단수 − 1 · 폭 " + trimNum(S.stair.tread, 1) + " mm · 챌판 " + trimNum(r.actual * 1000, 1) + " mm", V(r.treads, 0, 0, 0));
+    } else if (i === 3) {
+      setDispVal(V(r.totalRun, 1, 0, 0), "수평 총 길이 · " + r.treads + " × " + trimNum(S.stair.tread, 1) + " mm · 스트링거 " + fl(r.stringer));
+    } else if (i === 4) {
+      setDispVal(V(r.stringer, 1, 0, 0), "스트링거 대각 · 제곱근(수평² + 층고²) · 경사 " + trimNum(r.angle, 1) + "°");
+    } else {
+      setDispVal(V(r.angle, 0, 0, 1), "경사각 · atan(층고 " + fl(S.stair.floor) + " / 수평 " + fl(r.totalRun) + ") · 스트링거 " + fl(r.stringer));
+    }
+    S.fresh = true;
+    render();
+  }
+  function keyStair(limited) {
+    clearErr(); disarm();
+    var T = S.stair;
+    var v = takeSolverEntry();
+    if (v) {
+      var m = toMeters(v, "mm");
+      if (m == null || m <= 0) return hint("계단 층고(Floor Ht)는 길이로 입력하세요 (예: 2800 Stair)");
+      T.floor = m; T.idx = -1;
+    }
+    if (T.floor == null) return hint("층고를 입력하세요 (예: 2800 Stair, 또는 Conv+8로 Floor Ht 저장)");
+    if (T.limited !== !!limited) { T.limited = !!limited; T.idx = -1; }
+    var r = stairCalc(!!limited);
+    if (!r) return hint("층고가 필요합니다");
+    T.idx = T.idx < 0 ? 0 : (T.idx + 1) % 6;
+    showStairStep(r, T.idx);
+  }
+  function setRiser() {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var T = S.stair;
+    if (!v) {
+      var cur = T.riser != null ? T.riser : 0.18;
+      setDispVal(V(cur, 1, 0, 0), "Riser Ht 현재값 " + trimNum(cur * 1000, 1) + " mm (기본 180 mm) · 숫자 입력 후 Conv+7");
+      S.fresh = true; render(); return;
+    }
+    var m;
+    if (isLen(v)) m = v.v;
+    else if (isPlain(v)) m = (v.v < 50 ? v.v * 0.01 : v.v * 0.001);
+    else return hint("챌판 높이는 18(cm) 또는 180(mm)처럼 입력하세요");
+    if (!(m > 0)) return hint("0보다 큰 챌판 높이를 입력하세요");
+    T.riser = m; T.idx = -1; G.stairTapedKey = "";
+    setDispVal(V(m, 1, 0, 0), "Riser Ht 저장 (" + trimNum(m * 1000, 1) + " mm · Conv+7) · Stair 키로 계산");
+    S.fresh = true; toast("Riser Ht " + trimNum(m * 1000, 1) + " mm");
+    render();
+  }
+  function floorOrBdFt() {
+    clearErr(); disarm();
+    var T = S.stair;
+    if (S.ent) {
+      var v = takeSolverEntry();
+      var m = toMeters(v, "mm");
+      if (m == null || m <= 0) return hint("Floor Ht는 길이(mm)로 입력하세요 (예: 2800 Conv+8)");
+      T.floor = m; T.idx = -1; G.stairTapedKey = "";
+      setDispVal(V(m, 1, 0, 0), "Floor Ht 저장 (" + trimNum(m * 1000, 1) + " mm · Conv+8) · Stair 키로 계산");
+      S.fresh = true; toast("Floor Ht " + trimNum(m * 1000, 1) + " mm");
+      render(); return;
+    }
+    var vol = null;
+    if (S.disp.val && S.disp.val.L === 3) vol = S.disp.val.v;
+    else if (S.disp.val && S.disp.val.L === 2 && G.mat.H != null) vol = S.disp.val.v * G.mat.H;
+    else if (G.mat.L != null && G.mat.W != null && G.mat.H != null) vol = G.mat.L * G.mat.W * G.mat.H;
+    else if (G.mat.L != null && G.mat.W != null && G.mat.H == null) vol = null;
+    if (vol != null) {
+      var bd = vol / BDFT;
+      setDispText(trimNum(bd, 2), "BD FT", "체적 " + trimNum(vol, 4) + " m³ ÷ 144 in³ · Bd Ft = 두께×폭×길이(in³)/144", V(bd, 0, 0, 0));
+      S.fresh = true;
+      pushTape("Board Feet · " + trimNum(vol, 4) + " m³", trimNum(bd, 2) + " BD FT");
+      render(); return;
+    }
+    if (T.floor != null) { setDispVal(V(T.floor, 1, 0, 0), "Floor Ht 저장값 " + trimNum(T.floor * 1000, 1) + " mm · Stair로 계산"); render(); return; }
+    hint("값 입력 후 Conv+8 → Floor Ht 저장 · 또는 체적 결과에서 Conv+8 → Board Feet");
+  }
+  function setTread() {
+    clearErr(); disarm();
+    if (S.ent) {
+      var v = takeSolverEntry();
+      var m = toMeters(v, "mm");
+      if (m == null || m <= 0) return hint("디딤판 폭(mm)을 입력하세요 (예: 280 Conv+9)");
+      S.stair.tread = m * 1000; S.stair.idx = -1; G.stairTapedKey = "";
+      setDispVal(V(m, 1, 0, 0), "Tread W 저장 (" + trimNum(m * 1000, 1) + " mm · Conv+9) · Stair 키로 계산");
+      S.fresh = true; toast("Tread W " + trimNum(m * 1000, 1) + " mm");
+      render(); return;
+    }
+    if (S.disp.val && isLen(S.disp.val)) {
+      S.unit = "mm"; S.disp = viewOf(cloneV(S.disp.val), "mm 표시"); S.fresh = true; render(); return;
+    }
+    setDispText(trimNum(S.stair.tread, 1), "mm", "Tread W 현재값 (기본 280 mm) · 숫자 입력 후 Conv+9로 변경");
+    render();
+  }
+
+  /* ============================================================
+     7. 솔버 — 원 · 호
+  ============================================================ */
+  function keyCirc() {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var C = S.circ;
+    if (v) {
+      var d = toMeters(v, "mm");
+      if (d == null || d <= 0) return hint("지름(길이)을 입력하세요 (예: 3000 Circ)");
+      C.dia = d; C.idx = -1;
+    }
+    if (C.dia == null) return hint("지름을 입력한 뒤 Circ (예: 3000 Circ)");
+    C.idx = C.idx < 0 ? 0 : (C.idx + 1) % 4;
+    var d0 = C.dia, r0 = d0 / 2, circ = PI * d0, area = PI * d0 * d0 / 4;
+    if (C.idx === 0) {
+      setDispVal(V(circ, 1, 0, 0), "원둘레 πd · Ø " + fl(d0) + " · 반지름 " + fl(r0) + " · 다시 누르면 면적");
+      if (G.circTaped !== d0) { G.circTaped = d0; pushTape("Circ Ø " + fl(d0), "원둘레 " + fl(circ) + " · 면적 " + fa(area)); }
+    } else if (C.idx === 1) {
+      setDispVal(V(area, 2, 0, 0), "원 면적 πd²/4 · Ø " + fl(d0) + " · 원둘레 " + fl(circ));
+    } else if (C.idx === 2) {
+      setDispVal(V(r0, 1, 0, 0), "반지름 d/2 · Ø " + fl(d0) + " · 원둘레 " + fl(circ));
+    } else {
+      setDispVal(V(d0, 1, 0, 0), "지름 · 반지름 " + fl(r0) + " · 면적 " + fa(area));
+    }
+    S.fresh = true;
+    render();
+  }
+  function keyArc(conv) {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var A = S.arc;
+    if (v) {
+      if (conv) {
+        var mm = isLen(v) ? v.v : isPlain(v) ? v.v * 0.001 : null;
+        if (mm == null || mm <= 0) return hint("반지름(길이)을 입력하세요");
+        A.radius = mm; A.idx = -1;
+      } else if (v.A === 1) {
+        if (!(v.v > 0) || v.v > 360) return hint("중심각은 0~360° 사이 값이어야 합니다");
+        A.angle = v.v; A.idx = -1;
+      } else if (isLen(v)) {
+        if (v.v <= 0) return hint("반지름은 0보다 커야 합니다");
+        A.radius = v.v; if (A.angle == null) A.angle = 90; A.idx = -1;
+      } else if (isPlain(v)) {
+        if (A.radius == null) {
+          // 첫 숫자는 반지름(mm)으로 — 예: 2000 Arc
+          if (!(v.v > 0)) return hint("반지름은 0보다 커야 합니다");
+          A.radius = v.v * 0.001; if (A.angle == null) A.angle = 90; A.idx = -1;
+        } else {
+          if (!(v.v > 0) || v.v > 360) return hint("중심각은 0~360° 사이 값이어야 합니다");
+          A.angle = v.v; A.idx = -1;
+        }
+      } else {
+        return hint("반지름(길이) 또는 중심각(도)을 입력하세요");
+      }
+    }
+    if (A.radius == null && A.angle != null) return hint("중심각 " + trimNum(A.angle, 1) + "° 저장됨 · 이제 반지름을 입력하세요 (예: 2000 Arc)");
+    if (A.radius == null) return hint("반지름과 중심각을 입력하세요 (예: 2000 Arc → 45 Arc)");
+    if (A.angle == null) A.angle = 90;
+    if (conv) A.idx = 2;
+    else A.idx = A.idx < 0 ? 0 : (A.idx + 1) % 4;
+    var rad = A.angle * PI / 180, arcLen = A.radius * rad, chord = 2 * A.radius * Math.sin(rad / 2);
+    var sub = "R " + fl(A.radius) + " · θ " + trimNum(A.angle, 1) + "° · 호 " + fl(arcLen) + " · 현 " + fl(chord);
+    if (A.idx === 0) setDispVal(V(arcLen, 1, 0, 0), "호 길이 r·θ · " + sub);
+    else if (A.idx === 1) setDispVal(V(chord, 1, 0, 0), "현 길이 2r·sin(θ/2) · " + sub);
+    else if (A.idx === 2) setDispVal(V(A.radius, 1, 0, 0), "반지름 · " + sub);
+    else setDispVal(V(A.angle, 0, 0, 1), "중심각 · " + sub);
+    S.fresh = true;
+    var akey = A.radius.toFixed(4) + "|" + A.angle;
+    if (G.arcTaped !== akey) { G.arcTaped = akey; pushTape("Arc R " + fl(A.radius) + " · θ " + trimNum(A.angle, 1) + "°", "호 " + fl(arcLen) + " · 현 " + fl(chord)); }
+    render();
+  }
+  function convColumn() {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var C = S.circ;
+    var d = C.dia, h = null;
+    if (v) {
+      if (isLen(v)) h = v.v;
+      else if (isPlain(v)) h = v.v * 0.001;
+      else return hint("높이(길이)를 입력하세요");
+    }
+    if (h == null) {
+      if (G.mat.H != null) h = G.mat.H;
+    }
+    if (d == null || h == null) return hint("지름(Circ로 설정)과 높이(입력 또는 Height 저장)가 필요합니다");
+    if (v) G.colIdx = 0; else G.colIdx = (G.colIdx + 1) % 3;
+    var area = PI * d * d / 4, cyl = area * h, cone = cyl / 3;
+    if (G.colIdx === 0) setDispText(trimNum(cyl, 4), "m³", "원기둥 πr²h · Ø " + fl(d) + " · H " + fl(h) + " · 다시 누르면 원뿔");
+    else if (G.colIdx === 1) setDispText(trimNum(cone, 4), "m³", "원뿔 = 원기둥/3 · Ø " + fl(d) + " · H " + fl(h));
+    else setDispVal(V(area, 2, 0, 0), "단면적 πd²/4 · Ø " + fl(d) + " · 원기둥 " + trimNum(cyl, 4) + " m³");
+    S.fresh = true;
+    render();
+  }
+
+  /* ============================================================
+     8. 컴파운드 마이터 · 자재
+  ============================================================ */
+  function convSpring() {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var M = S.miter;
+    if (v) {
+      var d = toDeg(v);
+      if (d == null) return hint("스프링 각도(도)를 입력하세요 (예: 38 Conv Comp Miter)");
+      M.spring = clamp(d, 0, 90); M.idx = -1; G.miterTaped = "";
+    }
+    setDispText(trimNum(M.spring, 1) + "°", "", "Spring Angle " + trimNum(M.spring, 1) + "° · Corner " + trimNum(M.corner, 1) + "° · 코너각은 숫자 입력 후 Comp Miter", V(M.spring, 0, 0, 1));
+    S.fresh = true; toast("Spring " + trimNum(M.spring, 1) + "°");
+    render();
+  }
+  function keyMiter() {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var M = S.miter;
+    if (v) {
+      var d = toDeg(v);
+      if (d == null) return hint("코너 각도(도)를 입력하세요 (예: 90 Comp Miter)");
+      M.corner = clamp(d, 30, 179); M.idx = -1;
+    }
+    M.idx = M.idx < 0 ? 0 : (M.idx + 1) % 2;
+    var s = M.spring * PI / 180, a = M.corner * PI / 360;
+    var miter = Math.atan(Math.sin(s) * Math.tan(a)) * 180 / PI;
+    var bevel = Math.asin(clamp(Math.sin(a) * Math.cos(s), -1, 1)) * 180 / PI;
+    var common = "Spring " + trimNum(M.spring, 1) + "° · Corner " + trimNum(M.corner, 1) + "°";
+    if (M.idx === 0) setDispVal(V(miter, 0, 0, 1), "Miter · " + common + " · 다시 누르면 Bevel");
+    else setDispVal(V(bevel, 0, 0, 1), "Bevel · " + common + " · 다시 누르면 Miter");
+    S.fresh = true;
+    var key = M.spring + "|" + M.corner;
+    if (G.miterTaped !== key) {
+      G.miterTaped = key;
+      pushTape("Comp Miter S" + trimNum(M.spring, 1) + " / C" + trimNum(M.corner, 1), "Miter " + trimNum(miter, 1) + "° · Bevel " + trimNum(bevel, 1) + "°");
+    }
+    render();
+  }
+  function areaFromValue(v) {
+    if (!v) return null;
+    if (v.L === 2 && v.M === 0) return v.v;
+    if (isLen(v) && G.mat.H != null) return v.v * G.mat.H;
+    if (isLen(v) && G.mat.W != null) return v.v * G.mat.W;
+    return null;
+  }
+  function currentArea() {
+    var d = S.disp && S.disp.val;
+    if (d && d.L === 2) return d.v;
+    if (d && isLen(d)) {
+      if (G.mat.H != null) return d.v * G.mat.H;
+      if (G.mat.W != null) return d.v * G.mat.W;
+    }
+    if (G.mat.L != null && G.mat.W != null) return G.mat.L * G.mat.W;
+    return null;
+  }
+  function volumeFromValue(v) {
+    if (!v) return null;
+    if (v.L === 3 && v.M === 0) return v.v;
+    if (v.L === 2 && G.mat.H != null) return v.v * G.mat.H;
+    if (isLen(v) && G.mat.W != null && G.mat.H != null) return v.v * G.mat.W * G.mat.H;
+    return null;
+  }
+  function currentVolume() {
+    var d = S.disp && S.disp.val;
+    if (d && d.L === 3) return d.v;
+    if (d && d.L === 2 && G.mat.H != null) return d.v * G.mat.H;
+    if (d && isLen(d) && G.mat.W != null && G.mat.H != null) return d.v * G.mat.W * G.mat.H;
+    if (G.mat.L != null && G.mat.W != null && G.mat.H != null) return G.mat.L * G.mat.W * G.mat.H;
+    return null;
+  }
+  function keyMat(kind) {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var M = G.mat;
+    if (v) {
+      var m = toMeters(v, "mm");
+      if (m == null) return hint("길이 값(mm 등)을 입력하세요");
+      if (kind === "length") M.L = m; else if (kind === "width") M.W = m; else M.H = m;
+      var label = kind === "length" ? "Length" : kind === "width" ? "Width" : "Height";
+      var extra = "";
+      if (M.L != null && M.W != null) extra += " · 면적 " + faMetric(M.L * M.W);
+      if (M.L != null && M.W != null && M.H != null) extra += " · 체적 " + trimNum(M.L * M.W * M.H, 3) + " m³";
+      setDispVal(V(m, 1, 0, 0), label + " 저장" + extra);
+      S.fresh = true; toast(label + " 저장");
+      render(); return;
+    }
+    if (M.L != null && M.W != null && M.H != null) {
+      G.matIdx = (G.matIdx + 1) % 2;
+      if (G.matIdx === 0) setDispVal(V(M.L * M.W, 2, 0, 0), "면적 L×W · L " + fl(M.L) + " · W " + fl(M.W) + " · H " + fl(M.H));
+      else setDispVal(V(M.L * M.W * M.H, 3, 0, 0), "체적 L×W×H · L " + fl(M.L) + " · W " + fl(M.W) + " · H " + fl(M.H));
+      S.fresh = true; render(); return;
+    }
+    if (M.L != null && M.W != null) {
+      setDispVal(V(M.L * M.W, 2, 0, 0), "면적 L×W · L " + fl(M.L) + " · W " + fl(M.W));
+      S.fresh = true; render(); return;
+    }
+    if (M.L != null) { setDispVal(V(M.L, 1, 0, 0), "Length 저장값 · Width/Height를 입력하면 면적·체적"); S.fresh = true; render(); return; }
+    if (M.W != null) { setDispVal(V(M.W, 1, 0, 0), "Width 저장값"); S.fresh = true; render(); return; }
+    if (M.H != null) { setDispVal(V(M.H, 1, 0, 0), "Height 저장값"); S.fresh = true; render(); return; }
+    hint("값 입력 후 Length / Width / Height (예: 4000 Length 3000 Width 2400 Height)");
+  }
+  function keyBlocks() {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var area = v ? areaFromValue(v) : currentArea();
+    if (area == null) area = G.blocksArea;
+    if (area == null || !(area > 0)) return hint("면적(㎡)을 표시한 뒤 Conv+Length (또는 Length·Width 저장)");
+    var changed = (v != null) || G.blocksArea == null || Math.abs(area - G.blocksArea) > 1e-9;
+    G.blocksArea = area;
+    G.blocksIdx = changed ? 0 : (G.blocksIdx + 1);
+    var areaPer = 0.39 * 0.19; // 190×390 mm 표준 블록
+    var count = Math.ceil(area / areaPer - 1e-9);
+    var wtKg = count * S.prefs.blockLbs * LB;
+    var sub = "면적 " + faMetric(area) + " ÷ 0.0741 m²(190×390) · 약 " + trimNum(wtKg, 1) + " kg (블록 " + S.prefs.blockLbs + " lb)";
+    if (G.blocksIdx % 2 === 0) setDispText(String(count), "BLOCKS", sub + " · 다시 누르면 중량");
+    else setDispText(trimNum(wtKg, 1), "kg", count + " BLOCKS × " + S.prefs.blockLbs + " lb · 면적 " + faMetric(area));
+    S.fresh = true;
+    if (changed) pushTape("Blocks " + faMetric(area), count + " BLOCKS · 약 " + trimNum(wtKg, 1) + " kg");
+    render();
+  }
+  function keyDrywall() {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var area = v ? areaFromValue(v) : currentArea();
+    if (area == null) area = G.dryArea;
+    if (area == null || !(area > 0)) return hint("면적(㎡)을 표시한 뒤 Conv+Height (또는 Length·Width 저장)");
+    var changed = (v != null) || G.dryArea == null || Math.abs(area - G.dryArea) > 1e-9;
+    G.dryArea = area;
+    var sizes = [
+      { n: "4×8", a: 4 * 0.3048 * 8 * 0.3048 },
+      { n: "4×9", a: 4 * 0.3048 * 9 * 0.3048 },
+      { n: "4×12", a: 4 * 0.3048 * 12 * 0.3048 }
+    ];
+    G.dryIdx = changed ? 0 : (G.dryIdx + 1) % 3;
+    var sz = sizes[G.dryIdx];
+    var count = Math.ceil(area / sz.a - 1e-9);
+    setDispText(String(count), "SHEETS", sz.n + " ft (" + trimNum(sz.a, 2) + " m²/장) · 면적 " + faMetric(area) + " · 다시 누르면 4×9 / 4×12");
+    S.fresh = true;
+    if (changed) pushTape("Drywall " + faMetric(area) + " · " + sz.n, count + " SHEETS");
+    render();
+  }
+  function keyFooting(conv6) {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var vol = v ? volumeFromValue(v) : currentVolume();
+    if (vol == null) vol = G.footVol;
+    if (vol == null || !(vol > 0)) return hint("체적 결과(길이×폭×높이) 또는 Length·Width·Height 저장 후 Conv+Width");
+    var changed = (v != null) || G.footVol == null || Math.abs(vol - G.footVol) > 1e-9;
+    G.footVol = vol;
+    var m3 = vol, yd3 = vol / YD3, tons = vol * CONCRETE_T_M3;
+    var sub = trimNum(m3, 3) + " m³ · " + trimNum(yd3, 2) + " yd³ · 약 " + trimNum(tons, 2) + " t (콘크리트 " + CONCRETE_T_M3 + " t/m³)";
+    if (conv6) {
+      setDispText(trimNum(tons, 2), "t", "콘크리트 톤 · " + sub, V(tons, 0, 0, 0));
+    } else {
+      G.footIdx = changed ? 0 : (G.footIdx + 1) % 3;
+      if (G.footIdx === 0) setDispText(trimNum(m3, 3), "m³", sub + " · 다시 누르면 yd³");
+      else if (G.footIdx === 1) setDispText(trimNum(yd3, 3), "yd³", sub + " · 다시 누르면 톤");
+      else setDispText(trimNum(tons, 2), "t", "콘크리트 톤 · " + sub);
+    }
+    S.fresh = true;
+    if (changed || conv6) pushTape("Footing " + trimNum(m3, 4) + " m³", trimNum(m3, 3) + " m³ · " + trimNum(yd3, 2) + " yd³ · 약 " + trimNum(tons, 2) + " t");
+    render();
+  }
+  function keyStuds() {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    var L = v ? toMeters(v, "mm") : null;
+    if (!v) {
+      if (S.disp.val && isLen(S.disp.val)) L = S.disp.val.v;
+      else if (G.mat.L != null) L = G.mat.L;
+      else if (G.studLen != null) L = G.studLen;
+    }
+    if (L == null || !(L > 0)) return hint("벽 길이 입력 후 Conv+5 (예: 4000 Conv+5)");
+    var changed = G.studLen == null || Math.abs(L - G.studLen) > 1e-9;
+    G.studLen = L;
+    var oc = S.prefs.studOC;
+    var count = Math.floor(L / (oc / 1000) + 1e-9) + 1;
+    var lastGap = (L - (count - 1) * oc / 1000) * 1000;
+    setDispText(String(count), "STUDS", "OC " + oc + " mm · 벽 " + fl(L) + " · 간격 " + (count - 1) + "개 · 끝 간격 " + trimNum(lastGap, 0) + " mm", V(count, 0, 0, 0));
+    S.fresh = true;
+    if (changed) pushTape("Studs " + fl(L) + " · OC " + oc + " mm", count + " STUDS");
+    render();
+  }
+  function setBlockLbs() {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    if (!v) {
+      setDispText(trimNum(S.prefs.blockLbs, 1), "lb", "블록 무게 현재값 · 숫자 입력 후 Conv+4로 변경 (기본 35 lb ≈ 15.9 kg)");
+      S.fresh = true; render(); return;
+    }
+    var n = v.v;
+    if (!(n > 0) || n > 300) return hint("블록 무게는 1~300 lb 사이로 입력하세요");
+    S.prefs.blockLbs = n; LS.set("cm4065_prefs_blocklbs", String(n)); syncPrefsUI();
+    setDispText(trimNum(n, 1), "lb", "블록 무게 저장 (" + trimNum(n * LB, 1) + " kg) · Blocks 계산에 반영", V(n, 0, 0, 0));
+    S.fresh = true; toast("블록 " + trimNum(n, 1) + " lb 저장");
+    render();
+  }
+  function convCost() {
+    clearErr(); disarm();
+    var v = takeSolverEntry();
+    if (v) {
+      var rate = v.v;
+      if (!(rate >= 0)) return hint("단가(원)를 입력하세요");
+      S.prefs.costRate = rate; LS.set("cm4065_prefs_costrate", String(rate));
+      setDispText(formatKRW(rate), "원", "단가 저장 · 수량/면적/체적 결과에서 Conv+0 → 총액");
+      S.fresh = true; toast("단가 " + formatKRW(rate) + "원 저장");
+      render(); return;
+    }
+    if (S.prefs.costRate == null) return hint("단가(원)를 먼저 입력 후 Conv+0 (예: 12000 Conv+0)");
+    var d = S.disp.val;
+    if (!d) return hint("수량·면적·체적 결과에서 Conv+0");
+    var q, label, unitLabel;
+    if (d.L === 2) { q = isImp() ? d.v / AREA_FT2 : d.v; label = "면적"; unitLabel = isImp() ? "ft²" : "m²"; }
+    else if (d.L === 3) { q = isImp() ? d.v / YD3 : d.v; label = "체적"; unitLabel = isImp() ? "yd³" : "m³"; }
+    else if (isLen(d)) {
+      q = S.unit === "mm" ? d.v * 1000 : S.unit === "cm" ? d.v * 100 : S.unit === "m" ? d.v : d.v / 0.3048;
+      label = "길이"; unitLabel = S.unit === "mm" ? "mm" : S.unit === "cm" ? "cm" : S.unit === "m" ? "m" : "ft";
+    } else { q = d.v; label = "수량"; unitLabel = ""; }
+    var total = q * S.prefs.costRate;
+    setDispText(formatKRW(total), "원", label + " " + trimNum(q, 3) + (unitLabel ? " " + unitLabel : "") + " × " + formatKRW(S.prefs.costRate) + "원", V(total, 0, 0, 0));
+    S.fresh = true;
+    pushTape("Cost · " + label + " " + trimNum(q, 3) + " " + unitLabel + " × " + formatKRW(S.prefs.costRate) + "원", formatKRW(total) + "원");
+    render();
+  }
+  function convKg() {
+    clearErr(); disarm();
+    var v = takeSolverEntry() || (S.disp.val ? cloneV(S.disp.val) : null);
+    if (v && v.M === 1 && v.L === 0) {
+      S.wtForce = "kg";
+      setDispVal(v, "kg 변환 · 1 kg = 2.2046 lb");
+      S.fresh = true; render(); return;
+    }
+    hint("무게(kg) 값에서 변환됩니다");
+  }
+  function convAcre() {
+    clearErr(); disarm();
+    var v = takeSolverEntry() || (S.disp.val ? cloneV(S.disp.val) : null);
+    if (!v || v.L !== 2) return hint("면적(㎡) 값에서 변환합니다 (예: 3 m × 4 m = → Conv+2)");
+    S.areaForce = "acre";
+    setDispVal(v, "Acre 변환 · " + faMetric(v.v) + " · 1 acre = 4046.86 m²");
+    S.areaForce = null; // 표시만 한 번
+    S.disp.main = trimNum(v.v / ACRE, 4); S.disp.unit = "acre";
+    S.fresh = true; render();
+  }
+  function convMetricTon() {
+    clearErr(); disarm();
+    var v = takeSolverEntry() || (S.disp.val ? cloneV(S.disp.val) : null);
+    if (v && v.M === 1 && v.L === 0) {
+      S.wtForce = "mton";
+      setDispVal(v, "metric ton 변환 · 1 t = 1000 kg");
+      S.fresh = true; render(); return;
+    }
+    hint("무게 값에서 metric ton(t)으로 변환됩니다");
+  }
+  function toggleDms() {
+    clearErr(); disarm();
+    S.dms = !S.dms;
+    if (S.disp.val && S.disp.val.A === 1) {
+      var d = cloneV(S.disp.val);
+      setDispVal(d, S.disp.sub);
+      S.fresh = true;
+    }
+    toast(S.dms ? "각도 표시: DMS" : "각도 표시: 십진 도");
+    render();
+  }
+  function convFrac() {
+    clearErr(); disarm();
+    var v = takeSolverEntry() || (S.disp.val ? cloneV(S.disp.val) : null);
+    if (!v || v.L !== 1) return hint("길이 값에서 분수 인치로 표시합니다");
+    S.unit = "in";
+    setDispVal(v, "분수 인치 표시 · 1/" + S.prefs.frac + " 해상도 (Prefs에서 변경)");
+    S.fresh = true; render();
+  }
+  function convUnit(u) {
+    clearErr();
+    applyUnit(u);
+  }
+
+  /* ============================================================
+     9. On/C · Off · Clear All · Reset · Prefs
+  ============================================================ */
+  function pressOnC() {
+    clearErr(); S.conv = false; disarm();
+    var second = !!S.onCArm;
+    S.onCArm = !second;
+    if (!second) {
+      S.ent = null;
+      if (S.op && S.acc != null) {
+        setDispVal(cloneV(S.acc), S.tapeExpr + " (입력 지움 · 한 번 더 누르면 전체 클리어)");
+      } else {
+        S.acc = null; S.op = null; S.tapeExpr = "";
+        setDispText("0", "", "한 번 더 누르면 식·모드 전체 클리어");
+      }
+      S.fresh = false;
+    } else {
+      S.acc = null; S.op = null; S.ent = null; S.tapeExpr = ""; S.lastOp = null; S.lastOperand = null;
+      S.unit = "mm"; S.areaForce = null; S.wtForce = null; S.dms = false; S.roofMode = -1; S.sub = "";
+      G.blocksArea = null; G.dryArea = null; G.footVol = null; G.studLen = null;
+      G.jackIdx = -1; G.jackKey = ""; G.hipIdx = -1;
+      S.stair.idx = -1; S.circ.idx = -1; S.arc.idx = -1; S.miter.idx = -1;
+      setDispText("0", "", "식·모드 클리어 (저장값·M은 유지)");
+      S.fresh = true;
+    }
+    render();
+  }
+  function pressOff() {
+    if (S.sleep) { S.sleep = false; render(); return; }
+    S.sleep = true; S.conv = false; disarm();
+    render();
+  }
+  function wake() { S.sleep = false; render(); }
+  function resetSolversAll() {
+    S.roof = { rise: null, run: null, diag: null, pitch: null };
+    S.stair = { floor: null, riser: null, tread: 280, idx: -1, limited: false };
+    S.circ = { dia: null, idx: -1 };
+    S.arc = { radius: null, angle: null, idx: -1 };
+    S.miter = { spring: 45, corner: 90, idx: -1 };
+    G = freshGeom();
+  }
+  function clearAll() {
+    clearErr(); disarm(); S.conv = false;
+    S.acc = null; S.op = null; S.ent = null; S.tapeExpr = ""; S.lastOp = null; S.lastOperand = null;
+    S.unit = "mm"; S.areaForce = null; S.wtForce = null; S.dms = false; S.roofMode = -1;
+    resetSolversAll();
+    S.memory = null; S.mreg = [null, null, null];
+    ["main", "1", "2", "3"].forEach(function (k) { saveMem(k, null); });
+    setDispText("0", "", "Clear All · 계산값과 메모리(M·M1~M3)를 지웠습니다");
+    S.fresh = true;
+    toast("Clear All");
+    render();
+  }
+  function performReset() {
+    PREF_KEYS.concat(MEM_KEYS, [TAPE_KEY]).forEach(function (k) { LS.del(k); });
+    initState();
+    loadSession();
+    syncPrefsUI();
+    renderTape();
+    S.disp = { main: "0", unit: "", sub: "초기화 완료 · 설정·메모리·Tape를 기본값으로 되돌렸습니다", val: null };
+    S.fresh = true;
+    render();
+    toast("초기화 완료");
+  }
+  function onResetTap() {
+    var wrap = el.resetWrap;
+    if (wrap.classList.contains("armed")) {
+      clearTimeout(S.resetArmT);
+      wrap.classList.remove("armed");
+      performReset();
+    } else {
+      wrap.classList.add("armed");
+      S.disp.sub = "RESET 준비 — 3초 안에 한 번 더 탭하면 전체 초기화";
+      S.sub = S.disp.sub;
+      render();
+      toast("한 번 더 탭하면 초기화");
+      clearTimeout(S.resetArmT);
+      S.resetArmT = setTimeout(function () {
+        wrap.classList.remove("armed");
+        if (!S.sleep) { S.disp.sub = "RESET 취소됨"; S.sub = S.disp.sub; render(); }
+      }, 3000);
+    }
+  }
+
+  /* ---- Prefs ---- */
+  function syncPrefsUI() {
+    if (!el.prefFrac) return;
+    Array.prototype.forEach.call(el.prefFrac.querySelectorAll("button"), function (b) {
+      var on = parseInt(b.dataset.frac, 10) === S.prefs.frac;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    el.prefSound.setAttribute("aria-checked", S.prefs.sound ? "true" : "false");
+    if (document.activeElement !== el.prefStudOC) el.prefStudOC.value = S.prefs.studOC;
+    if (document.activeElement !== el.prefMaxRiser) el.prefMaxRiser.value = S.prefs.maxRiser;
+    if (document.activeElement !== el.prefBlockLbs) el.prefBlockLbs.value = S.prefs.blockLbs;
+  }
+  function setPrefFrac(n) {
+    S.prefs.frac = n; LS.set("cm4065_prefs_frac", String(n));
+    syncPrefsUI(); render();
+    toast("분수 1/" + n);
+  }
+  function setPrefSound(on) {
+    S.prefs.sound = !!on; LS.set("cm4065_prefs_sound", on ? "on" : "off");
+    syncPrefsUI();
+    toast(on ? "클릭음 켜짐" : "클릭음 꺼짐(무음)");
+  }
+  function bindPrefInput(input, key, min, max, apply) {
+    input.addEventListener("change", function () {
+      var v = parseFloat(input.value);
+      if (!isFinite(v) || v < min || v > max) { syncPrefsUI(); toast(min + "~" + max + " 범위로 입력하세요"); return; }
+      apply(v);
+      LS.set(key, String(v));
+      syncPrefsUI();
+      toast("저장됨");
+    });
+  }
+
+  /* ============================================================
+     10. 키패드 정의 · 렌더
+  ============================================================ */
+  var KEYS = [
+    { id: "pitch", label: "Pitch", aux: "Slope", cls: "slate" },
+    { id: "rise", label: "Rise", aux: "R/Wall", cls: "slate" },
+    { id: "run", label: "Run", aux: "Polygon", cls: "slate" },
+    { id: "diag", label: "Diag", aux: "Roof", cls: "slate" },
+    { id: "hipv", label: "Hip/V", aux: "Ir/Pitch", cls: "slate" },
+
+    { id: "miter", label: "Comp<br>Miter", aux: "Spring Angle", cls: "navy", small: true },
+    { id: "stair", label: "Stair", aux: "Riser Limited", cls: "navy" },
+    { id: "arc", label: "Arc", aux: "Radius", cls: "navy" },
+    { id: "circ", label: "Circ", aux: "Column/Cone", cls: "navy" },
+    { id: "jack", label: "Jack", aux: "Ir/Jack", cls: "navy" },
+
+    { id: "m", label: "m", aux: "cm", cls: "navy" },
+    { id: "length", label: "Length", aux: "Blocks", cls: "navy" },
+    { id: "width", label: "Width", aux: "Footing", cls: "navy" },
+    { id: "height", label: "Height", aux: "Drywall", cls: "navy" },
+    { id: "pcnt", label: "%", aux: "x²", cls: "navy" },
+
+    { id: "yds", label: "Yds", aux: "mm", cls: "slate" },
+    { id: "feet", label: "Feet", aux: "cm", cls: "slate" },
+    { id: "inch", label: "Inch", aux: "mm", cls: "slate" },
+    { id: "slash", label: "/", aux: "frac", cls: "slate" },
+    { id: "back", label: "", aux: "√x", cls: "navy", arrow: true },
+
+    { id: "conv", label: "Conv", aux: "Conv", cls: "orange", auxOrange: true },
+    { id: "7", label: "7", aux: "cm Riser Ht", cls: "silver", num: true },
+    { id: "8", label: "8", aux: "Bd Ft Floor Ht", cls: "silver", num: true },
+    { id: "9", label: "9", aux: "mm Tread W", cls: "silver", num: true },
+    { id: "div", label: "÷", aux: "1/x", cls: "navy" },
+
+    { id: "stor", label: "Stor", aux: "Prefs", cls: "navy", auxOrange: true },
+    { id: "4", label: "4", aux: "lbs Blk Size", cls: "silver", num: true },
+    { id: "5", label: "5", aux: "Studs o.c.", cls: "silver", num: true },
+    { id: "6", label: "6", aux: "tons Ftg Area", cls: "silver", num: true },
+    { id: "mul", label: "×", aux: "Clear All", cls: "navy" },
+
+    { id: "rcl", label: "Rcl", aux: "M-R/C", cls: "navy", auxOrange: true },
+    { id: "1", label: "1", aux: "kg M1", cls: "silver", num: true },
+    { id: "2", label: "2", aux: "Acre M2", cls: "silver", num: true },
+    { id: "3", label: "3", aux: "met tons M3", cls: "silver", num: true },
+    { id: "sub", label: "−", aux: "+/- ▲", cls: "navy" },
+
+    { id: "mplus", label: "M+", aux: "M−", cls: "navy", auxOrange: true },
+    { id: "0", label: "0", aux: "Cost wt/vol", cls: "silver", num: true },
+    { id: "dot", label: ".", aux: "dms ↔ deg", cls: "silver", num: true },
+    { id: "eq", label: "=", aux: "Tape", cls: "navy" },
+    { id: "add", label: "+", aux: "π ▼", cls: "navy" }
+  ];
+  var KEY_BY_ID = {};
+  KEYS.forEach(function (k) { KEY_BY_ID[k.id] = k; });
+
+  var AUX_NOTES = {
+    pitch: "Slope — 경사 %", rise: "R/Wall — 벽 상승", run: "Polygon — 정다각형", diag: "Roof — 지붕 면적", hipv: "Ir/Pitch — 힙 피치",
+    miter: "Spring Angle — 스프링 각", stair: "Riser Limited — 최대 챌판 기준", arc: "Radius — 반지름", circ: "Column/Cone — 원기둥·원뿔", jack: "Ir/Jack — 잭 서까래",
+    m: "cm — cm 표시/입력", length: "Blocks — 블록 장수", width: "Footing — 콘크리트 체적", height: "Drywall — 석고보드 장수", pcnt: "x² — 제곱",
+    yds: "mm — mm 표시/입력", feet: "cm — cm 표시/입력", inch: "mm — mm 표시/입력", slash: "frac — 분수 인치 표시", back: "√x — 제곱근",
+    conv: "Conv — 보조 기능 대기", "7": "cm Riser Ht — 챌판 높이", "8": "Bd Ft Floor Ht — 층고/보드피트", "9": "mm Tread W — 디딤판 폭", div: "1/x — 역수",
+    stor: "Prefs — 환경설정", "4": "lbs Blk Size — 블록 무게", "5": "Studs o.c. — 스터드 간격", "6": "tons Ftg Area — 콘크리트 톤", mul: "Clear All — 전체 지우기",
+    rcl: "M-R/C — 메모리 회수 후 지움", "1": "kg M1 — kg 변환 / M1", "2": "Acre M2 — Acre 변환 / M2", "3": "met tons M3 — 톤 변환 / M3", sub: "+/− — 부호 반전",
+    mplus: "M− — 메모리에서 빼기", "0": "Cost wt/vol — 단가·총액", dot: "dms ↔ deg — 각도 표시", eq: "Tape — 계산 기록", add: "π — 원주율"
+  };
+
+  function buildKeypad() {
+    var frag = document.createDocumentFragment();
+    KEYS.forEach(function (k) {
+      var cell = document.createElement("div");
+      cell.className = "cell";
+      var aux = document.createElement("div");
+      aux.className = "aux" + (k.auxOrange ? " or" : "");
+      aux.textContent = k.aux;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "key k-" + k.cls + (k.num ? " k-num" : "") + (k.small ? " k-small" : "") + (k.arrow ? " k-arrow" : "");
+      btn.dataset.k = k.id;
+      var aria = k.label.replace(/<br>/g, " ") || "지우기(Backspace)";
+      btn.setAttribute("aria-label", aria + (k.aux ? ", 보조 " + k.aux : ""));
+      if (k.arrow) {
+        btn.innerHTML = '<svg viewBox="0 0 30 20" aria-hidden="true"><path d="M10 2 2 10l8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><path d="M3 10h25v0" fill="none" stroke="currentColor" stroke-width="0"/><path d="M12 3h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="m13.5 7 5.5 6m0-6-5.5 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+      } else {
+        var span = document.createElement("span");
+        span.className = "lbl";
+        span.innerHTML = k.label;
+        btn.appendChild(span);
+      }
+      cell.appendChild(aux);
+      cell.appendChild(btn);
+      frag.appendChild(cell);
+    });
+    el.keys.appendChild(frag);
+  }
+  function buildAuxTable() {
+    if (!el.auxTable) return;
+    var html = "<thead><tr><th>Conv + 키</th><th>기능</th></tr></thead><tbody>";
+    KEYS.forEach(function (k) {
+      if (!AUX_NOTES[k.id]) return;
+      var label = k.label.replace(/<br>/g, " ") || "⌫";
+      html += "<tr><td>" + esc(label) + "</td><td" + (k.auxOrange ? ' class="or"' : "") + ">" + esc(AUX_NOTES[k.id]) + "</td></tr>";
+    });
+    html += "</tbody>";
+    el.auxTable.innerHTML = html;
+  }
+  function fitLabels() {
+    var nodes = document.querySelectorAll(".key .lbl, .aux, .brand-name, .brand-sub, .footer");
+    Array.prototype.forEach.call(nodes, function (n) {
+      n.style.fontSize = "";
+      var w = n.clientWidth, sw = n.scrollWidth;
+      if (w > 0 && sw > w) {
+        var base = parseFloat(getComputedStyle(n).fontSize);
+        n.style.fontSize = (base * w / sw * 0.95).toFixed(2) + "px";
+      }
+    });
+  }
+
+  function render() {
+    if (!el.lcd) return;
+    var view;
+    if (S.sleep) view = { main: "", unit: "", sub: "" };
+    else if (S.errMsg) view = { main: "ERROR", unit: "", sub: S.errMsg };
+    else if (S.ent) view = entryView();
+    else view = S.disp || { main: "0", unit: "", sub: "" };
+
+    el.lcd.classList.toggle("sleep", !!S.sleep);
+    el.lcd.classList.toggle("err", !!S.errMsg && !S.sleep);
+
+    var num = esc(view.main || "");
+    var unit = view.unit ? '<span class="unit"> ' + esc(view.unit) + "</span>" : "";
+    var html = '<span class="num">' + num + "</span>" + unit;
+    if (el.lcdMain._lastHtml !== html) {
+      el.lcdMain.innerHTML = html;
+      el.lcdMain._lastHtml = html;
+      el.lcdMain.style.fontSize = "";
+      var total = (view.main || "").length + (view.unit ? view.unit.length + 1 : 0);
+      el.lcd.dataset.size = total <= 8 ? "xl" : total <= 11 ? "l" : total <= 15 ? "m" : "s";
+      var cw = el.lcdMain.clientWidth, sw = el.lcdMain.scrollWidth;
+      if (cw > 0 && sw > cw) {
+        var base = parseFloat(getComputedStyle(el.lcdMain).fontSize);
+        el.lcdMain.style.fontSize = (base * cw / sw * 0.97).toFixed(2) + "px";
+      }
+    }
+    var subText = S.sleep ? "" : (view.sub || "");
+    if (el.lcdSub.textContent !== subText) el.lcdSub.textContent = subText;
+
+    el.indConv.classList.toggle("on", !!S.conv && !S.sleep);
+    el.indMem.classList.toggle("on", !!S.memory);
+    el.indM1.classList.toggle("on", !!S.mreg[0]);
+    el.indM2.classList.toggle("on", !!S.mreg[1]);
+    el.indM3.classList.toggle("on", !!S.mreg[2]);
+    el.indDms.classList.toggle("on", !!S.dms);
+    el.indErr.classList.toggle("on", !!S.errMsg);
+    el.indFrac.textContent = "1/" + S.prefs.frac;
+  }
+
+  /* ============================================================
+     11. 사운드 · 입력 처리
+  ============================================================ */
+  var audioCtx = null;
+  function tick() {
+    if (!S.prefs.sound) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime;
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "square"; o.frequency.setValueAtTime(1350, t);
+      g.gain.setValueAtTime(0.03, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.035);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + 0.04);
+    } catch (e) {}
+  }
+
+  function convRiserLimited() { keyStair(true); }
+  function convArc() { keyArc(true); }
+  function convIrPitch() { keyHipV(true); }
+  function convIrJack() { keyJack(true); }
+  function convBlocks() { keyBlocks(); }
+  function convFooting() { keyFooting(false); }
+  function convDrywall() { keyDrywall(); }
+  function convSquare() { unary("sq"); }
+  function convSqrt() { unary("sqrt"); }
+  function convRecip() { unary("recip"); }
+  function convUnitCm() { convUnit("cm"); }
+  function convUnitMm() { convUnit("mm"); }
+  function convRiserHt() { setRiser(); }
+  function convFloorBdFt() { floorOrBdFt(); }
+  function convTreadW() { setTread(); }
+  function convPrefs() { openSheet("ovPrefs"); }
+  function convBlockLbs() { setBlockLbs(); }
+  function convStuds() { keyStuds(); }
+  function convTons() { keyFooting(true); }
+  function convClearAll() { clearAll(); }
+  function convMR() { recallClearMain(); }
+  function convSign() { toggleSign(); }
+  function convMinus() { memAdd(-1); }
+  function convCostKey() { convCost(); }
+  function convDms() { toggleDms(); }
+  function convTape() { openSheet("ovTape"); }
+  function convPi() { insertPi(); }
+
+  function handleConv(id) {
+    S.conv = false;
+    switch (id) {
+      case "pitch": convSlope(); return;
+      case "rise": convRWall(); return;
+      case "run": convPolygon(); return;
+      case "diag": convRoofArea(); return;
+      case "hipv": convIrPitch(); return;
+      case "miter": convSpring(); return;
+      case "stair": convRiserLimited(); return;
+      case "arc": convArc(); return;
+      case "circ": convColumn(); return;
+      case "jack": convIrJack(); return;
+      case "m": convUnitCm(); return;
+      case "length": convBlocks(); return;
+      case "width": convFooting(); return;
+      case "height": convDrywall(); return;
+      case "pcnt": convSquare(); return;
+      case "yds": convUnitMm(); return;
+      case "feet": convUnitCm(); return;
+      case "inch": convUnitMm(); return;
+      case "slash": convFrac(); return;
+      case "back": convSqrt(); return;
+      case "7": convRiserHt(); return;
+      case "8": convFloorBdFt(); return;
+      case "9": convTreadW(); return;
+      case "div": convRecip(); return;
+      case "stor": convPrefs(); return;
+      case "4": convBlockLbs(); return;
+      case "5": convStuds(); return;
+      case "6": convTons(); return;
+      case "mul": convClearAll(); return;
+      case "rcl": convMR(); return;
+      case "1": convKg(); return;
+      case "2": convAcre(); return;
+      case "3": convMetricTon(); return;
+      case "sub": convSign(); return;
+      case "mplus": convMinus(); return;
+      case "0": convCost(); return;
+      case "dot": convDms(); return;
+      case "eq": convTape(); return;
+      case "add": convPi(); return;
+      default: return;
+    }
+  }
+
+  function handleKey(id) {
+    if (S.sleep) {
+      if (id !== "reset") { wake(); }
+      return;
+    }
+    if (id === "off") { pressOff(); return; }
+    if (id === "onc") { pressOnC(); return; }
+    S.onCArm = false;
+    if (id === "conv") {
+      clearErr(); disarm();
+      S.conv = !S.conv;
+      render();
+      return;
+    }
+    if (S.conv) { handleConv(id); return; }
+
+    if ((S.storArm || S.rclArm) && (id === "1" || id === "2" || id === "3")) {
+      if (S.storArm) doStoreTo(parseInt(id, 10));
+      else doRecallFrom(parseInt(id, 10));
+      return;
+    }
+    disarm();
+
+    switch (id) {
+      case "0": case "1": case "2": case "3": case "4": case "5": case "6": case "7": case "8": case "9":
+        pressDigit(id); return;
+      case "dot": pressDigit("."); return;
+      case "add": pressOp("+"); return;
+      case "sub": pressOp("-"); return;
+      case "mul": pressOp("*"); return;
+      case "div": pressOp("/"); return;
+      case "eq": pressEquals(); return;
+      case "pcnt": pressPercent(); return;
+      case "slash": pressSlash(); return;
+      case "back": pressBack(); return;
+      case "m": applyUnit("m"); return;
+      case "yds": applyUnit("yd"); return;
+      case "feet": applyUnit("ft"); return;
+      case "inch": applyUnit("in"); return;
+      case "mplus": memAdd(1); return;
+      case "rcl": recallMain(); return;
+      case "stor": armStore(); return;
+      case "pitch": case "rise": case "run": case "diag": keyRoof(id); return;
+      case "hipv": keyHipV(false); return;
+      case "miter": keyMiter(); return;
+      case "stair": keyStair(false); return;
+      case "arc": keyArc(false); return;
+      case "circ": keyCirc(); return;
+      case "jack": keyJack(false); return;
+      case "length": case "width": case "height": keyMat(id); return;
+      default: render(); return;
+    }
+  }
+
+  /* ============================================================
+     12. UI 바인딩
+  ============================================================ */
+  function flashPressed(btn) {
+    btn.classList.add("pressed");
+    setTimeout(function () { btn.classList.remove("pressed"); }, 110);
+  }
+  function openSheet(id) {
+    var ov = $(id);
+    if (!ov) return;
+    closeSheets();
+    ov.classList.add("open");
+    if (id === "ovPrefs") syncPrefsUI();
+    if (id === "ovTape") renderTape();
+  }
+  function closeSheets() {
+    Array.prototype.forEach.call(document.querySelectorAll(".overlay.open"), function (o) { o.classList.remove("open"); });
+  }
+  function anySheetOpen() { return !!document.querySelector(".overlay.open"); }
+
+  function initUI() {
+    el.calc = $("calc");
+    el.keys = $("keys");
+    el.lcd = $("lcd");
+    el.lcdMain = $("lcdMain");
+    el.lcdSub = $("lcdSub");
+    el.indConv = $("indConv"); el.indMem = $("indMem"); el.indM1 = $("indM1"); el.indM2 = $("indM2"); el.indM3 = $("indM3");
+    el.indDms = $("indDms"); el.indErr = $("indErr"); el.indFrac = $("indFrac");
+    el.toast = $("toast");
+    el.resetWrap = $("resetWrap"); el.resetDot = $("resetDot");
+    el.tapeListWide = $("tapeListWide"); el.tapeListSheet = $("tapeListSheet");
+    el.auxTable = $("auxTable");
+    el.prefFrac = $("prefFrac"); el.prefSound = $("prefSound");
+    el.prefStudOC = $("prefStudOC"); el.prefMaxRiser = $("prefMaxRiser"); el.prefBlockLbs = $("prefBlockLbs");
+
+    buildKeypad();
+    buildAuxTable();
+
+    // Prefs: fraction segmented control
+    [2, 4, 8, 16, 32, 64].forEach(function (n) {
+      var b = document.createElement("button");
+      b.type = "button"; b.dataset.frac = String(n); b.textContent = "1/" + n;
+      b.addEventListener("click", function () { setPrefFrac(n); });
+      el.prefFrac.appendChild(b);
+    });
+    el.prefSound.addEventListener("click", function () { setPrefSound(!S.prefs.sound); });
+    bindPrefInput(el.prefStudOC, "cm4065_prefs_studoc", 100, 1200, function (v) { S.prefs.studOC = v; });
+    bindPrefInput(el.prefMaxRiser, "cm4065_prefs_maxriser", 100, 250, function (v) { S.prefs.maxRiser = v; });
+    bindPrefInput(el.prefBlockLbs, "cm4065_prefs_blocklbs", 1, 300, function (v) { S.prefs.blockLbs = v; });
+
+    // Keypad / pill key delegation
+    el.calc.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("[data-k]") : null;
+      if (!b) return;
+      tick();
+      flashPressed(b);
+      handleKey(b.dataset.k);
+    });
+
+    // Reset dot (2-step)
+    el.resetDot.addEventListener("click", onResetTap);
+
+    // Strip & side buttons
+    $("btnTape").addEventListener("click", function () { openSheet("ovTape"); });
+    $("btnUsage").addEventListener("click", function () { openSheet("ovUsage"); });
+    $("usageWide").addEventListener("click", function () { openSheet("ovUsage"); });
+    $("tapeClearWide").addEventListener("click", clearTape);
+    $("tapeClearSheet").addEventListener("click", clearTape);
+
+    // Sheets close
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest ? e.target.closest("[data-close]") : null;
+      if (c) { var ov = $(c.dataset.close); if (ov) ov.classList.remove("open"); return; }
+      if (e.target.classList && e.target.classList.contains("overlay")) e.target.classList.remove("open");
+    });
+
+    // Keyboard
+    document.addEventListener("keydown", function (e) {
+      if (e.target && e.target.tagName && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) {
+        if (e.key === "Escape") closeSheets();
+        return;
+      }
+      if (e.key === "Escape") { if (anySheetOpen()) closeSheets(); else handleKey("onc"); return; }
+      if (anySheetOpen()) return;
+      var map = {
+        "0": "0", "1": "1", "2": "2", "3": "3", "4": "4", "5": "5", "6": "6", "7": "7", "8": "8", "9": "9",
+        ".": "dot", ",": "dot", "+": "add", "-": "sub", "*": "mul", "x": "mul", "X": "mul", "/": "div",
+        "=": "eq", "Enter": "eq", "Backspace": "back", "Delete": "onc", "c": "onc", "C": "onc"
+      };
+      var id = map[e.key];
+      if (!id) return;
+      e.preventDefault();
+      tick();
+      var b = el.calc.querySelector('[data-k="' + id + '"]');
+      if (b) flashPressed(b);
+      handleKey(id);
+    });
+
+    // Resize / font fit
+    var rz = null;
+    window.addEventListener("resize", function () {
+      clearTimeout(rz);
+      rz = setTimeout(function () { fitLabels(); el.lcdMain._lastHtml = null; render(); }, 80);
+    });
+
+    syncPrefsUI();
+    renderTape();
+    render();
+    fitLabels();
+    setTimeout(fitLabels, 250);
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(function () { fitLabels(); });
+    }
+  }
+
+  /* ============================================================
+     13. 시작
+  ============================================================ */
+  initState();
+  loadSession();
+  initUI();
+  S.disp = { main: "0", unit: "", sub: "숫자 → 단위·기능 키 (사용법: 위 버튼)", val: null };
+  render();
+
+  // 테스트·검증용 훅 (같은 처리 경로를 그대로 호출)
+  window.__cm4065 = {
+    press: function (id) { handleKey(id); },
+    get lcd() { return el.lcdMain.textContent.replace(/\s+/g, " ").trim(); },
+    get sub() { return el.lcdSub.textContent; },
+    get state() { return S; },
+    get geom() { return G; },
+    resetAll: function () { performReset(); }
+  };
+})();
+</script>
+<!-- PWA: Service Worker 등록 (HTTPS 또는 localhost에서만 동작) -->
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (err) {
+      console.warn('[PRO 4065] Service Worker 등록 실패:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
