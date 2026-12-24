@@ -1,0 +1,32 @@
+{
+  "name": "통합 목조 계산기",
+  "short_name": "목조 계산기",
+  "description": "피트·인치·자·치·푼·mm 변환, 자재·지붕·계단 목조 계산기 (오프라인 지원)",
+  "lang": "ko",
+  "start_url": "/pro4065/woodwork/index.html",
+  "scope": "/pro4065/woodwork/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14181F",
+  "theme_color": "#14181F",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
