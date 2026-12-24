@@ -1,0 +1,2502 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14181F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="목조 계산기">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>통합 목조 계산기</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F1F3F5;
+    --fill-strong: #E5E8EC;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #111214;
+    --on-key: #FFFFFF;
+    --accent: #2563EB;
+    --green: #16A34A;
+    --red: #DC2626;
+    --amber: #D97706;
+    --radius-card: 20px;
+    --radius-item: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgb(255 255 255 / .08);
+      --fill-strong: rgb(255 255 255 / .14);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --accent: #60A5FA;
+      --green: #4ADE80;
+      --red: #F87171;
+      --amber: #FBBF24;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+    min-height: 100vh;
+  }
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.02em;
+    padding: 2px 2px 0;
+    text-wrap: balance;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 4px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    font: 600 13px/1.1 Pretendard, system-ui, sans-serif;
+    letter-spacing: -0.03em;
+    min-height: 46px;
+    padding: 6px 2px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 140ms ease-out, color 140ms ease-out, transform 120ms ease-out;
+  }
+  .tab-btn:active { transform: scale(.97); }
+  .tab-btn.active { background: var(--key); color: var(--on-key); }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  @media (min-width: 960px) {
+    .layout { grid-template-columns: minmax(0, 1fr) 320px; }
+    .col-side { position: sticky; top: 16px; }
+  }
+  .col-main, .col-side { min-width: 0; }
+  .panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  /* Hero */
+  .hero {
+    background: #14181F radial-gradient(120% 140% at 100% 0%, #26364F 0%, rgba(38,54,79,0) 55%), linear-gradient(135deg, #1B2534 0%, #14181F 58%, #0E1116 100%);
+    color: #FFFFFF;
+    border-radius: var(--radius-card);
+    padding: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .hero-top {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .hero-main { min-width: 0; flex: 1 1 auto; }
+  .hero-label { font-size: 13px; color: rgb(255 255 255 / .72); margin: 0 0 4px; }
+  .hero-value {
+    font-size: clamp(28px, 8.5vw, 40px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    margin: 0;
+  }
+  .hero-value .unit {
+    font-size: 60%;
+    font-weight: 600;
+    color: rgb(255 255 255 / .72);
+    margin-left: 2px;
+  }
+  .hero-sub { text-align: right; flex-shrink: 0; }
+  .hero-sub .hero-label { margin-bottom: 4px; }
+  .hero-sub-val { font-size: 24px; font-weight: 700; line-height: 1.1; margin: 0; }
+  .hero-sub-val .unit {
+    font-size: 62%;
+    font-weight: 500;
+    color: rgb(255 255 255 / .72);
+    margin-left: 2px;
+  }
+  .diagram-box { background: rgb(255 255 255 / .08); border-radius: 14px; padding: 8px 10px 4px; }
+  .diagram-box svg { width: 100%; height: auto; display: block; max-height: 240px; }
+  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .metric { background: rgb(255 255 255 / .12); border-radius: var(--radius-item); padding: 10px; min-width: 0; }
+  .metric-k { font-size: 12px; color: rgb(255 255 255 / .72); margin-bottom: 3px; line-height: 1.3; }
+  .metric-v { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .metric-v .u { font-size: 12px; font-weight: 500; color: rgb(255 255 255 / .72); margin-left: 1px; }
+  .metric-v.wrap { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.25; }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    background: rgb(255 255 255 / .14);
+    color: #FFFFFF;
+  }
+  .hero-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; flex-shrink: 0; }
+  .hero-badge.warn .dot { background: #FBBF24; }
+  .hero-badge.bad .dot { background: #F87171; }
+  .hero-note { margin: 0; font-size: 12px; line-height: 1.45; color: rgb(255 255 255 / .72); }
+  .hero-error {
+    display: none;
+    background: rgb(220 38 38 / .28);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 12px;
+    border-radius: var(--radius-item);
+  }
+  .hero-error.show { display: block; }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius-card);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .card-title { font-size: 16px; font-weight: 700; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+  .count { color: var(--quiet); font-weight: 600; font-size: 13px; margin-left: 2px; }
+  .tip { margin: 0; font-size: 13px; line-height: 1.5; color: var(--quiet); }
+  .tip b { color: var(--text); font-weight: 700; }
+  .tip-warn { color: var(--red); font-weight: 600; }
+
+  /* Segmented */
+  .seg {
+    display: inline-flex;
+    background: var(--fill-strong);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+    max-width: 100%;
+  }
+  .seg-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    font: 600 13px/1.1 Pretendard, system-ui, sans-serif;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 140ms ease-out, color 140ms ease-out, transform 120ms ease-out;
+  }
+  .seg-btn:active { transform: scale(.96); }
+  .seg-btn.active { background: var(--key); color: var(--on-key); }
+  .seg.full { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+
+  /* Fields */
+  .fields { display: grid; gap: 10px; min-width: 0; }
+  .fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field.full { grid-column: 1 / -1; }
+  .field label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    min-height: 18px;
+  }
+  .lbl-u { font-weight: 500; color: var(--quiet); font-size: 12px; }
+  .input-wrap { position: relative; display: flex; align-items: center; min-width: 0; }
+  .field input[type="number"], .sel {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    min-height: 52px;
+    border: 0;
+    border-radius: var(--radius-item);
+    background: var(--fill);
+    color: var(--text);
+    font: 700 20px/1.1 Pretendard, system-ui, sans-serif;
+    padding: 12px 40px 12px 14px;
+    outline: none;
+    min-width: 0;
+    transition: box-shadow 140ms ease-out;
+  }
+  .field input[type="number"] { -moz-appearance: textfield; }
+  .field input[type="number"]::-webkit-outer-spin-button,
+  .field input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .field input[type="number"]:focus, .sel:focus { box-shadow: 0 0 0 2px var(--key); }
+  .field input.no-unit { padding-right: 12px; }
+  .input-unit {
+    position: absolute;
+    right: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--quiet);
+    pointer-events: none;
+  }
+  .sel {
+    font: 600 16px/1.2 Pretendard, system-ui, sans-serif;
+    padding: 12px 34px 12px 12px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7078' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 16px;
+    cursor: pointer;
+  }
+  .sel.compact {
+    font-size: 15px;
+    padding: 12px 24px 12px 10px;
+    background-position: right 4px center;
+    background-size: 14px;
+  }
+  .slope-row { display: flex; gap: 8px; align-items: stretch; }
+  .slope-row .seg { flex-shrink: 0; }
+  .field .slope-input {
+    flex: 1;
+    min-width: 0;
+    padding-right: 14px;
+  }
+
+  /* Chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    font: 600 13px/1.1 Pretendard, system-ui, sans-serif;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 120ms ease-out, background 140ms ease-out, color 140ms ease-out;
+  }
+  .chip:active { transform: scale(.96); }
+  .chip.active { background: var(--key); color: var(--on-key); }
+  .toggle-chip { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
+
+  /* Tiles */
+  .tiles { display: grid; gap: 10px; }
+  .tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tile {
+    background: var(--fill);
+    border-radius: var(--radius-item);
+    padding: 12px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .tile-k { font-size: 12px; color: var(--quiet); font-weight: 600; }
+  .tile-v { font-size: 24px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .tile-v .u { font-size: 13px; font-weight: 600; color: var(--quiet); margin-left: 2px; }
+  .tile-s { font-size: 12px; color: var(--quiet); line-height: 1.4; }
+
+  /* Reference table */
+  .ref { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.3; }
+  .ref th { font-size: 12px; font-weight: 600; color: var(--quiet); text-align: right; padding: 4px 6px; white-space: nowrap; }
+  .ref td { padding: 9px 6px; text-align: right; white-space: nowrap; }
+  .ref th:first-child, .ref td:first-child { text-align: left; padding-left: 2px; }
+  .ref td:first-child { font-weight: 700; }
+  .ref td:last-child, .ref th:last-child { padding-right: 2px; }
+
+  /* Grid table */
+  .tbl { display: flex; flex-direction: column; }
+  .tbl-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 8px;
+    align-items: center;
+    min-height: 38px;
+    font-size: 14px;
+    padding: 0 2px;
+  }
+  .tbl-row span:nth-child(n+2) { text-align: right; }
+  .tbl-head { font-size: 12px; color: var(--quiet); font-weight: 600; min-height: 28px; }
+  .tbl-row:not(.tbl-head) span:first-child { font-weight: 700; }
+
+  /* Stepper */
+  .stepper { display: flex; align-items: center; gap: 8px; }
+  .step-btn {
+    appearance: none;
+    border: 0;
+    background: var(--fill);
+    color: var(--text);
+    width: 52px;
+    height: 52px;
+    border-radius: var(--radius-item);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 120ms ease-out;
+  }
+  .step-btn:active { transform: scale(.95); }
+  .step-val {
+    flex: 1;
+    min-width: 0;
+    background: var(--fill);
+    border-radius: var(--radius-item);
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .step-val .u { font-size: 14px; color: var(--quiet); font-weight: 600; }
+
+  /* Buttons */
+  .btn-main {
+    appearance: none;
+    border: 0;
+    background: var(--key);
+    color: var(--on-key);
+    font: 700 15px/1 Pretendard, system-ui, sans-serif;
+    min-height: 50px;
+    padding: 0 18px;
+    border-radius: var(--radius-item);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    transition: transform 120ms ease-out, opacity 140ms ease-out;
+  }
+  .btn-main:active { transform: scale(.985); }
+  .btn-sub {
+    appearance: none;
+    border: 0;
+    background: var(--fill-strong);
+    color: var(--text);
+    font: 700 14px/1 Pretendard, system-ui, sans-serif;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-item);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 120ms ease-out;
+  }
+  .btn-sub:active { transform: scale(.97); }
+  .save-bar { display: flex; }
+
+  /* History */
+  .hist-card { gap: 12px; }
+  .hist-list { display: flex; flex-direction: column; gap: 8px; }
+  .hist-empty { font-size: 13px; line-height: 1.5; color: var(--quiet); padding: 10px 4px; text-align: center; }
+  .hist-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--fill);
+    border-radius: var(--radius-item);
+    padding: 10px 6px 10px 12px;
+    cursor: pointer;
+    min-height: 52px;
+    transition: transform 120ms ease-out;
+  }
+  .hist-row:active { transform: scale(.985); }
+  .hist-body { flex: 1; min-width: 0; }
+  .hist-title { font-size: 14px; font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hist-meta { font-size: 12px; color: var(--quiet); margin-top: 2px; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .icon-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .icon-btn:active { background: var(--fill-strong); }
+  .clear-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    font: 600 13px/1 Pretendard, system-ui, sans-serif;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .clear-btn.confirm { color: var(--red); font-weight: 700; }
+  .glyph { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: #111214;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease-out, transform 160ms ease-out;
+    box-shadow: 0 8px 24px rgb(0 0 0 / .24);
+    z-index: 20;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (prefers-color-scheme: dark) {
+    .toast { background: #F4F5F7; color: #111214; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <h1>통합 목조 계산기</h1>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="계산기 선택">
+    <button class="tab-btn active" type="button" role="tab" data-tab="unit" aria-selected="true">단위·계산</button>
+    <button class="tab-btn" type="button" role="tab" data-tab="material" aria-selected="false">자재 물량</button>
+    <button class="tab-btn" type="button" role="tab" data-tab="roof" aria-selected="false">지붕·서까래</button>
+    <button class="tab-btn" type="button" role="tab" data-tab="stairs" aria-selected="false">계단</button>
+  </nav>
+
+  <div class="layout">
+    <main class="col-main">
+
+      <!-- ============ TAB 1: 단위·계산 ============ -->
+      <section class="panel" id="panel-unit" data-panel="unit" role="tabpanel" aria-label="단위·계산">
+        <div class="hero">
+          <div class="hero-top">
+            <div class="hero-main">
+              <p class="hero-label">피트·인치 (분수 1/16")</p>
+              <p class="hero-value" id="uHeroFt">7' 10 1/2"</p>
+            </div>
+            <div class="hero-sub">
+              <p class="hero-label">밀리미터</p>
+              <p class="hero-sub-val" id="uHeroMm">2,400<span class="unit">mm</span></p>
+            </div>
+          </div>
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-k">소수 인치</div>
+              <div class="metric-v" id="uMetIn">94.49<span class="u">"</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">1/16" 반올림 오차</div>
+              <div class="metric-v" id="uMetErr">0.3<span class="u">mm</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">자·치·푼 환산</div>
+              <div class="metric-v wrap" id="uMetJa">7자 9치 2푼</div>
+            </div>
+          </div>
+          <div class="hero-error" id="uHeroErr"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">mm ↔ 피트·인치</h2>
+          <div class="fields two">
+            <div class="field full">
+              <label for="uMM">밀리미터 (mm)</label>
+              <div class="input-wrap">
+                <input id="uMM" type="number" inputmode="decimal" step="any" min="0" value="2400">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+          </div>
+          <div class="fields three">
+            <div class="field">
+              <label for="uFt">피트</label>
+              <div class="input-wrap">
+                <input id="uFt" type="number" inputmode="numeric" step="1" min="0" value="7">
+                <span class="input-unit">ft</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="uIn">인치</label>
+              <div class="input-wrap">
+                <input id="uIn" type="number" inputmode="numeric" step="1" min="0" value="10">
+                <span class="input-unit">in</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="uFrac">분수</label>
+              <select id="uFrac" class="sel compact" aria-label="분수 (1/16인치)"></select>
+            </div>
+          </div>
+          <p class="tip">어느 쪽에 입력해도 반대쪽이 바로 바뀝니다. 피트·인치로 바꿀 때 1/16" 단위로 반올림합니다.</p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">자·치·푼 ↔ mm</h2>
+          <div class="field">
+            <label for="jMM">밀리미터 (mm)</label>
+            <div class="input-wrap">
+              <input id="jMM" type="number" inputmode="decimal" step="any" min="0" value="1818.18">
+              <span class="input-unit">mm</span>
+            </div>
+          </div>
+          <div class="fields three">
+            <div class="field">
+              <label for="jJa">자</label>
+              <div class="input-wrap">
+                <input id="jJa" type="number" inputmode="decimal" step="any" min="0" value="6" class="no-unit">
+                <span class="input-unit">자</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="jChi">치</label>
+              <div class="input-wrap">
+                <input id="jChi" type="number" inputmode="decimal" step="any" min="0" value="0" class="no-unit">
+                <span class="input-unit">치</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="jPun">푼</label>
+              <div class="input-wrap">
+                <input id="jPun" type="number" inputmode="decimal" step="any" min="0" value="0" class="no-unit">
+                <span class="input-unit">푼</span>
+              </div>
+            </div>
+          </div>
+          <p class="tip">1자 = 303.03mm · 1치 = 30.303mm · 1푼 = 3.03mm (1자 = 10치 = 100푼)</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">치수 덧셈·뺄셈</h2>
+            <div class="seg" id="addModeSeg" role="group" aria-label="덧셈 단위">
+              <button class="seg-btn active" type="button" data-addmode="ftin">피트·인치</button>
+              <button class="seg-btn" type="button" data-addmode="mm">mm</button>
+            </div>
+          </div>
+
+          <div id="addFtPanel">
+            <div class="fields three">
+              <div class="field">
+                <label for="aFt">A 피트</label>
+                <div class="input-wrap">
+                  <input id="aFt" type="number" inputmode="numeric" step="1" min="0" value="8">
+                  <span class="input-unit">ft</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="aIn">A 인치</label>
+                <div class="input-wrap">
+                  <input id="aIn" type="number" inputmode="numeric" step="1" min="0" value="0">
+                  <span class="input-unit">in</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="aFrac">A 분수</label>
+                <select id="aFrac" class="sel compact" aria-label="A 분수"></select>
+              </div>
+            </div>
+            <div class="fields three" style="margin-top:10px">
+              <div class="field">
+                <label for="bFt">B 피트</label>
+                <div class="input-wrap">
+                  <input id="bFt" type="number" inputmode="numeric" step="1" min="0" value="2">
+                  <span class="input-unit">ft</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="bIn">B 인치</label>
+                <div class="input-wrap">
+                  <input id="bIn" type="number" inputmode="numeric" step="1" min="0" value="4">
+                  <span class="input-unit">in</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="bFrac">B 분수</label>
+                <select id="bFrac" class="sel compact" aria-label="B 분수"></select>
+              </div>
+            </div>
+          </div>
+
+          <div id="addMmPanel" hidden>
+            <div class="fields two">
+              <div class="field">
+                <label for="aMM">A (mm)</label>
+                <div class="input-wrap">
+                  <input id="aMM" type="number" inputmode="decimal" step="any" min="0" value="2438">
+                  <span class="input-unit">mm</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="bMM">B (mm)</label>
+                <div class="input-wrap">
+                  <input id="bMM" type="number" inputmode="decimal" step="any" min="0" value="711">
+                  <span class="input-unit">mm</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tiles two">
+            <div class="tile">
+              <div class="tile-k">합계 A + B</div>
+              <div class="tile-v" id="addSum">10' 4"</div>
+              <div class="tile-s" id="addSumSub">3,149.6 mm</div>
+            </div>
+            <div class="tile">
+              <div class="tile-k">차이 A − B</div>
+              <div class="tile-v" id="addDiff">5' 8"</div>
+              <div class="tile-s" id="addDiffSub">1,727.2 mm</div>
+            </div>
+          </div>
+
+          <div>
+            <p class="tip" style="margin-bottom:8px">목조 규격 빠른 입력 — 누르면 치수(mm)가 B 값으로 들어갑니다.</p>
+            <div class="chips" id="sizeChips">
+              <button class="chip" type="button" data-mm="89">2×4 (38×89)</button>
+              <button class="chip" type="button" data-mm="140">2×6 (38×140)</button>
+              <button class="chip" type="button" data-mm="184">2×8 (38×184)</button>
+              <button class="chip" type="button" data-mm="235">2×10 (38×235)</button>
+              <button class="chip" type="button" data-mm="286">2×12 (38×286)</button>
+              <button class="chip" type="button" data-mm="406">16" OC (406mm)</button>
+              <button class="chip" type="button" data-mm="610">24" OC (610mm)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">실제 각재 치수 (공칭 vs 실측)</h2>
+          <table class="ref">
+            <thead>
+              <tr><th>공칭</th><th>실측 (in)</th><th>실측 (mm)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>1×2</td><td>¾ × 1½</td><td>19 × 38</td></tr>
+              <tr><td>1×4</td><td>¾ × 3½</td><td>19 × 89</td></tr>
+              <tr><td>2×2</td><td>1½ × 1½</td><td>38 × 38</td></tr>
+              <tr><td>2×3</td><td>1½ × 2½</td><td>38 × 64</td></tr>
+              <tr><td>2×4</td><td>1½ × 3½</td><td>38 × 89</td></tr>
+              <tr><td>2×6</td><td>1½ × 5½</td><td>38 × 140</td></tr>
+              <tr><td>2×8</td><td>1½ × 7¼</td><td>38 × 184</td></tr>
+              <tr><td>2×10</td><td>1½ × 9¼</td><td>38 × 235</td></tr>
+              <tr><td>2×12</td><td>1½ × 11¼</td><td>38 × 286</td></tr>
+              <tr><td>4×4</td><td>3½ × 3½</td><td>89 × 89</td></tr>
+            </tbody>
+          </table>
+          <p class="tip">표준 길이: 8ft 2,438 · 10ft 3,048 · 12ft 3,658 · 16ft 4,877 mm. 공칭 2×4는 실제 1½×3½"(38×89mm)입니다.</p>
+        </div>
+
+        <div class="save-bar">
+          <button class="btn-main" type="button" data-save="unit">기록 저장</button>
+        </div>
+      </section>
+
+      <!-- ============ TAB 2: 자재 물량 ============ -->
+      <section class="panel" id="panel-material" data-panel="material" role="tabpanel" aria-label="자재 물량" hidden>
+        <div class="hero">
+          <div class="hero-top">
+            <div class="hero-main">
+              <p class="hero-label">로스 포함 발주 장수</p>
+              <p class="hero-value" id="aHeroSheets">7<span class="unit">장</span></p>
+            </div>
+            <div class="hero-sub">
+              <p class="hero-label" id="aHeroAreaLabel">순 면적 · 5.23평</p>
+              <p class="hero-sub-val" id="aHeroArea">17.28<span class="unit">㎡</span></p>
+            </div>
+          </div>
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-k">로스 전 필요</div>
+              <div class="metric-v" id="aMetBase">6<span class="u">장</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">로스 포함 면적</div>
+              <div class="metric-v" id="aMetLossArea">19.01<span class="u">㎡</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">잔여율</div>
+              <div class="metric-v" id="aMetLeft">17<span class="u">%</span></div>
+            </div>
+          </div>
+          <p class="hero-note" id="aHeroNote">발주 7장 · 총 20.84㎡ · 잔여 3.56㎡ (로스 1.73㎡ 포함)</p>
+          <div class="hero-error" id="aHeroErr"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">판재 장수</h2>
+            <div class="seg" id="aAreaModeSeg" role="group" aria-label="면적 입력 방식">
+              <button class="seg-btn active" type="button" data-areamode="wxh">가로×세로</button>
+              <button class="seg-btn" type="button" data-areamode="direct">면적 직접</button>
+            </div>
+          </div>
+
+          <div id="aPanelWxh">
+            <div class="card-head" style="margin-bottom:10px">
+              <span class="tip">시공 면적</span>
+              <div class="seg" id="aUnitSeg" role="group" aria-label="가로·세로 단위">
+                <button class="seg-btn active" type="button" data-aunit="m">m</button>
+                <button class="seg-btn" type="button" data-aunit="mm">mm</button>
+              </div>
+            </div>
+            <div class="fields two">
+              <div class="field">
+                <label for="aW">가로</label>
+                <div class="input-wrap">
+                  <input id="aW" type="number" inputmode="decimal" step="any" min="0" value="4.8">
+                  <span class="input-unit" id="aWu">m</span>
+                </div>
+              </div>
+              <div class="field">
+                <label for="aH">세로</label>
+                <div class="input-wrap">
+                  <input id="aH" type="number" inputmode="decimal" step="any" min="0" value="3.6">
+                  <span class="input-unit" id="aHu">m</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="aPanelDirect" hidden>
+            <div class="fields two">
+              <div class="field">
+                <label for="aDirect">시공 면적</label>
+                <div class="input-wrap">
+                  <input id="aDirect" type="number" inputmode="decimal" step="any" min="0" value="17.28">
+                  <span class="input-unit" id="aDirectU">㎡</span>
+                </div>
+              </div>
+              <div class="field">
+                <label>단위</label>
+                <div class="seg" id="aDirectUnitSeg" role="group" aria-label="면적 단위">
+                  <button class="seg-btn active" type="button" data-dunit="sqm">㎡</button>
+                  <button class="seg-btn" type="button" data-dunit="pyeong">평</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="aLoss">로스율 (%)</label>
+            <div class="input-wrap">
+              <input id="aLoss" type="number" inputmode="decimal" step="any" min="0" value="10">
+              <span class="input-unit">%</span>
+            </div>
+          </div>
+          <div class="chips" id="aLossChips">
+            <button class="chip" type="button" data-loss="0">0%</button>
+            <button class="chip" type="button" data-loss="5">5%</button>
+            <button class="chip active" type="button" data-loss="10">10%</button>
+            <button class="chip" type="button" data-loss="15">15%</button>
+            <button class="chip" type="button" data-loss="20">20%</button>
+          </div>
+
+          <div class="field">
+            <label>판재 규격</label>
+            <div class="seg full" id="aSheetSeg" role="group" aria-label="판재 규격">
+              <button class="seg-btn" type="button" data-sheet="3x6">3×6</button>
+              <button class="seg-btn active" type="button" data-sheet="4x8">4×8</button>
+              <button class="seg-btn" type="button" data-sheet="3x8">3×8</button>
+              <button class="seg-btn" type="button" data-sheet="custom">직접</button>
+            </div>
+          </div>
+          <p class="tip" id="aSheetInfo">4×8 합판·OSB · 1220×2440mm · 1장 2.9768㎡</p>
+          <div class="fields two" id="aCustomSheet" hidden>
+            <div class="field">
+              <label for="aSheetW">가로 (mm)</label>
+              <div class="input-wrap">
+                <input id="aSheetW" type="number" inputmode="decimal" step="any" min="0" value="1220">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="aSheetH">세로 (mm)</label>
+              <div class="input-wrap">
+                <input id="aSheetH" type="number" inputmode="decimal" step="any" min="0" value="2440">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+          </div>
+          <p class="tip">필요 장수는 모두 정수 올림. 발주 장수 = ⌈순 면적 × (1 + 로스율) ÷ 판재 1장 면적⌉</p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">스터드(각재) 간격</h2>
+          <div class="fields two">
+            <div class="field">
+              <label for="sWallLen">벽 길이 (mm)</label>
+              <div class="input-wrap">
+                <input id="sWallLen" type="number" inputmode="decimal" step="any" min="0" value="4800">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="sHeight">벽 높이 (mm)</label>
+              <div class="input-wrap">
+                <input id="sHeight" type="number" inputmode="decimal" step="any" min="0" value="2400">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="sSpacing">간격 (mm)</label>
+              <div class="input-wrap">
+                <input id="sSpacing" type="number" inputmode="decimal" step="any" min="0" value="406">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="sExtra">여분 (로스·개구부 %)</label>
+              <div class="input-wrap">
+                <input id="sExtra" type="number" inputmode="decimal" step="any" min="0" value="10">
+                <span class="input-unit">%</span>
+              </div>
+            </div>
+          </div>
+          <div class="chips" id="sSpacingChips">
+            <button class="chip active" type="button" data-sp="406">16" OC · 406</button>
+            <button class="chip" type="button" data-sp="455">18" OC · 455</button>
+            <button class="chip" type="button" data-sp="600">600mm</button>
+            <button class="chip" type="button" data-sp="610">24" OC · 610</button>
+          </div>
+          <div class="tiles two">
+            <div class="tile">
+              <div class="tile-k">필요 스터드</div>
+              <div class="tile-v" id="sStuds">15<span class="u">본</span></div>
+              <div class="tile-s" id="sStudsSub">기본 13 + 여분 2 · 시작·끝 포함</div>
+            </div>
+            <div class="tile">
+              <div class="tile-k">플레이트 (톱+바텀)</div>
+              <div class="tile-v" id="sPlates">10.56<span class="u">m</span></div>
+              <div class="tile-s" id="sPlatesSub">톱 5.28m + 바텀 5.28m</div>
+            </div>
+          </div>
+          <div class="tbl">
+            <div class="tbl-row tbl-head"><span>표준 길이</span><span>플레이트</span><span>스터드</span></div>
+            <div class="tbl-row"><span>2,400 mm</span><span id="sPlate2400">5본</span><span id="sStud2400">15본</span></div>
+            <div class="tbl-row"><span>2,700 mm</span><span id="sPlate2700">4본</span><span id="sStud2700">15본</span></div>
+            <div class="tbl-row"><span>3,600 mm</span><span id="sPlate3600">3본</span><span id="sStud3600">15본</span></div>
+          </div>
+          <p class="tip" id="sTip">스터드 = ⌈벽 길이 ÷ 간격⌉ + 1 (시작·끝 포함) → 여분 10% 반영.</p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">재(才) · 체적</h2>
+          <div class="fields two">
+            <div class="field">
+              <label>단면 단위</label>
+              <div class="seg" id="lSectionSeg" role="group" aria-label="단면 단위">
+                <button class="seg-btn active" type="button" data-lu="mm">mm</button>
+                <button class="seg-btn" type="button" data-lu="chi">치</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>길이 단위</label>
+              <div class="seg" id="lLenSeg" role="group" aria-label="길이 단위">
+                <button class="seg-btn active" type="button" data-lu="m">m</button>
+                <button class="seg-btn" type="button" data-lu="ja">자</button>
+              </div>
+            </div>
+          </div>
+          <div class="fields three">
+            <div class="field">
+              <label for="lThick">두께 <span class="lbl-u" id="lThickU">mm</span></label>
+              <input id="lThick" type="number" inputmode="decimal" step="any" min="0" value="38" class="no-unit">
+            </div>
+            <div class="field">
+              <label for="lWidth">폭 <span class="lbl-u" id="lWidthU">mm</span></label>
+              <input id="lWidth" type="number" inputmode="decimal" step="any" min="0" value="235" class="no-unit">
+            </div>
+            <div class="field">
+              <label for="lLen">길이 <span class="lbl-u" id="lLenU">m</span></label>
+              <input id="lLen" type="number" inputmode="decimal" step="any" min="0" value="3.6" class="no-unit">
+            </div>
+          </div>
+          <div class="field">
+            <label for="lQty">수량 (본)</label>
+            <div class="input-wrap">
+              <input id="lQty" type="number" inputmode="numeric" step="1" min="0" value="1">
+              <span class="input-unit">본</span>
+            </div>
+          </div>
+          <div class="tiles two">
+            <div class="tile">
+              <div class="tile-k">재 (才)</div>
+              <div class="tile-v" id="lJae">9.63<span class="u">재</span></div>
+            </div>
+            <div class="tile">
+              <div class="tile-k">체적</div>
+              <div class="tile-v" id="lVol">0.0321<span class="u">㎥</span></div>
+            </div>
+          </div>
+          <p class="tip">재 = 두께(치) × 폭(치) × 길이(자) ÷ 12 · 1재 = 1치×1치×12자 ≈ 0.003338㎥ (한국 목재 현장 기준)</p>
+        </div>
+
+        <div class="save-bar">
+          <button class="btn-main" type="button" data-save="material">기록 저장</button>
+        </div>
+      </section>
+
+      <!-- ============ TAB 3: 지붕·서까래 ============ -->
+      <section class="panel" id="panel-roof" data-panel="roof" role="tabpanel" aria-label="지붕·서까래" hidden>
+        <div class="hero">
+          <div class="hero-top">
+            <div class="hero-main">
+              <p class="hero-label">서까래 총 길이 (처마 포함)</p>
+              <p class="hero-value" id="rHeroRafter">3,583.9<span class="unit">mm</span></p>
+            </div>
+            <div class="hero-sub">
+              <p class="hero-label">용마루 높이 (Rise)</p>
+              <p class="hero-sub-val" id="rHeroRise">1,000<span class="unit">mm</span></p>
+            </div>
+          </div>
+          <div class="diagram-box">
+            <svg id="roofSvg" viewBox="0 0 320 200" role="img" aria-label="지붕 단면 도면"></svg>
+          </div>
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-k">경사각</div>
+              <div class="metric-v" id="rMetAngle">18.4<span class="u">°</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">물매 <span id="rMetRatio">4:12</span></div>
+              <div class="metric-v" id="rMetPitch">33.3<span class="u">%</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">본체 빗변</div>
+              <div class="metric-v" id="rMetBody">3,162.3<span class="u">mm</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">플럼컷(수직)</div>
+              <div class="metric-v" id="rMetPlumb">71.6<span class="u">°</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">시트컷(수평)</div>
+              <div class="metric-v" id="rMetSeat">18.4<span class="u">°</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">처마 추가 길이</div>
+              <div class="metric-v" id="rMetOver">421.6<span class="u">mm</span></div>
+            </div>
+          </div>
+          <div class="hero-error" id="rHeroErr"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">지붕 입력</h2>
+          <div class="fields two">
+            <div class="field">
+              <label for="rRun">수평 스팬 (처마~용마루)</label>
+              <div class="input-wrap">
+                <input id="rRun" type="number" inputmode="decimal" step="any" min="0" value="3000">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="rOverhang">처마 돌출</label>
+              <div class="input-wrap">
+                <input id="rOverhang" type="number" inputmode="decimal" step="any" min="0" value="400">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label>물매 (경사)</label>
+            <div class="slope-row">
+              <div class="seg" id="rSlopeSeg" role="group" aria-label="물매 표시 방식">
+                <button class="seg-btn active" type="button" data-sm="ratio">:12</button>
+                <button class="seg-btn" type="button" data-sm="pct">%</button>
+                <button class="seg-btn" type="button" data-sm="deg">°</button>
+              </div>
+              <input id="rSlope" class="slope-input" type="number" inputmode="decimal" step="any" min="0" value="4" aria-label="물매 값">
+            </div>
+          </div>
+          <div class="field">
+            <label for="rRise">용마루 높이 (Rise, 직접 입력)</label>
+            <div class="input-wrap">
+              <input id="rRise" type="number" inputmode="decimal" step="any" min="0" value="1000">
+              <span class="input-unit">mm</span>
+            </div>
+          </div>
+          <div class="chips" id="rPitchChips">
+            <button class="chip" type="button" data-ratio="3">3:12</button>
+            <button class="chip active" type="button" data-ratio="4">4:12</button>
+            <button class="chip" type="button" data-ratio="5">5:12</button>
+            <button class="chip" type="button" data-ratio="6">6:12</button>
+            <button class="chip" type="button" data-ratio="8">8:12</button>
+            <button class="chip" type="button" data-ratio="12">12:12</button>
+          </div>
+          <p class="tip">물매와 높이 중 아무 쪽이나 바꾸면 서로 연동됩니다. 플럼컷 = 90° − 경사각, 시트컷 = 경사각.</p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">서까래 간격 배치</h2>
+          <div class="fields two">
+            <div class="field">
+              <label for="rWidth">지붕 가로 길이</label>
+              <div class="input-wrap">
+                <input id="rWidth" type="number" inputmode="decimal" step="any" min="0" value="7.2">
+                <span class="input-unit">m</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="rSpacing">간격 (mm)</label>
+              <div class="input-wrap">
+                <input id="rSpacing" type="number" inputmode="decimal" step="any" min="0" value="406">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+          </div>
+          <div class="chips" id="rSpacingChips">
+            <button class="chip active" type="button" data-sp="406">16" OC · 406</button>
+            <button class="chip" type="button" data-sp="600">600mm</button>
+            <button class="chip" type="button" data-sp="610">24" OC · 610</button>
+          </div>
+          <button class="chip toggle-chip active" id="rDouble" type="button" aria-pressed="true">양면(×2) 적용</button>
+          <div class="tiles two">
+            <div class="tile">
+              <div class="tile-k">필요 서까래</div>
+              <div class="tile-v" id="rCount">38<span class="u">본</span></div>
+              <div class="tile-s" id="rCountSub">한쪽 19본 × 2</div>
+            </div>
+            <div class="tile">
+              <div class="tile-k">총 서까래 길이</div>
+              <div class="tile-v" id="rTotalLen">136.2<span class="u">m</span></div>
+              <div class="tile-s" id="rTotalLenSub">38본 × 3,583.9mm</div>
+            </div>
+          </div>
+          <p class="tip">본수 = ⌈가로 길이 ÷ 간격⌉ + 1 (시작·끝 포함), 양면이면 × 2</p>
+        </div>
+
+        <div class="save-bar">
+          <button class="btn-main" type="button" data-save="roof">기록 저장</button>
+        </div>
+      </section>
+
+      <!-- ============ TAB 4: 계단 ============ -->
+      <section class="panel" id="panel-stairs" data-panel="stairs" role="tabpanel" aria-label="계단" hidden>
+        <div class="hero">
+          <div class="hero-top">
+            <div class="hero-main">
+              <p class="hero-label">총 단수</p>
+              <p class="hero-value" id="stHeroSteps">16<span class="unit">단</span></p>
+            </div>
+            <div class="hero-sub">
+              <p class="hero-label">실제 챌판 높이</p>
+              <p class="hero-sub-val" id="stHeroRise">175.0<span class="unit">mm</span></p>
+            </div>
+          </div>
+          <div class="diagram-box">
+            <svg id="stairSvg" viewBox="0 0 320 200" role="img" aria-label="계단 측면 단면 도면"></svg>
+          </div>
+          <div class="hero-badge ok" id="stBadge">
+            <span class="dot"></span>
+            <span id="stBadgeText">2R+T 600mm · 적정</span>
+          </div>
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-k">디딤판</div>
+              <div class="metric-v" id="stMetTreads">15<span class="u">개</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">수평 총 길이</div>
+              <div class="metric-v" id="stMetRun">3,750<span class="u">mm</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">스트링거 대각</div>
+              <div class="metric-v" id="stMetStringer">4,680.0<span class="u">mm</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">경사각</div>
+              <div class="metric-v" id="stMetAngle">36.8<span class="u">°</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">2R + T</div>
+              <div class="metric-v" id="stMetRule">600<span class="u">mm</span></div>
+            </div>
+            <div class="metric">
+              <div class="metric-k">디딤판 면적</div>
+              <div class="metric-v" id="stMetArea">3.38<span class="u">㎡</span></div>
+            </div>
+          </div>
+          <div class="hero-error" id="stHeroErr"></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">계단 입력</h2>
+          <div class="fields two">
+            <div class="field">
+              <label for="stHeight">총 층고</label>
+              <div class="input-wrap">
+                <input id="stHeight" type="number" inputmode="decimal" step="any" min="0" value="2800">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="stDesired">희망 챌판 높이</label>
+              <div class="input-wrap">
+                <input id="stDesired" type="number" inputmode="decimal" step="any" min="0" value="180">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="stTread">디딤판 너비 (T)</label>
+              <div class="input-wrap">
+                <input id="stTread" type="number" inputmode="decimal" step="any" min="0" value="250">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="stWidth">계단 폭</label>
+              <div class="input-wrap">
+                <input id="stWidth" type="number" inputmode="decimal" step="any" min="0" value="900">
+                <span class="input-unit">mm</span>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label>총 단수 <span class="lbl-u" id="stAutoNote">자동 권장 16단</span></label>
+            <div class="stepper">
+              <button class="step-btn" id="stMinus" type="button" aria-label="단수 줄이기">
+                <svg class="glyph" aria-hidden="true"><use href="#glyph-minus"></use></svg>
+              </button>
+              <div class="step-val"><span id="stSteps">16</span><span class="u">단</span></div>
+              <button class="step-btn" id="stPlus" type="button" aria-label="단수 늘리기">
+                <svg class="glyph" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+              </button>
+              <button class="btn-sub" id="stAuto" type="button" hidden>자동</button>
+            </div>
+          </div>
+          <p class="tip" id="stTip">국내 계단 기준 참고: 챌판 180mm 이하, 디딤판 260mm 이상 · 2R+T가 600~640mm일 때 가장 편안합니다.</p>
+          <p class="tip tip-warn" id="stTipWarn" hidden></p>
+        </div>
+
+        <div class="save-bar">
+          <button class="btn-main" type="button" data-save="stairs">기록 저장</button>
+        </div>
+      </section>
+
+    </main>
+
+    <aside class="col-side">
+      <div class="card hist-card">
+        <div class="card-head">
+          <h2 class="card-title">저장 기록 <span class="count" id="histCount"></span></h2>
+          <button class="clear-btn" id="clearAllBtn" type="button" hidden>비우기</button>
+        </div>
+        <div class="hist-list" id="histList"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var STORE_PREFIX = "wwc_h_";
+  var TAB_KEY = "wwc_tab";
+  var MM_PER_IN = 25.4;
+  var FRAC_N = 16;
+  var JA = 303.03;
+  var CHI = 30.303;
+  var PUN = 3.03;
+  var JA_IN_M = 0.30303;
+  var PYEONG_M2 = 3.305785;
+  var JAE_M3 = 0.003338;
+
+  /* ---------- helpers ---------- */
+  function escHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch];
+    });
+  }
+  function numVal(el, def) {
+    var v = parseFloat(el.value);
+    if (Number.isFinite(v)) return v;
+    return def !== undefined ? def : NaN;
+  }
+  function fmt(n, d) {
+    if (!Number.isFinite(n)) return "-";
+    var dd = d === undefined ? 1 : d;
+    return Number(n.toFixed(dd)).toLocaleString("ko-KR", { maximumFractionDigits: dd });
+  }
+  function fmtFixed(n, d) {
+    if (!Number.isFinite(n)) return "-";
+    return n.toLocaleString("ko-KR", { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  function roundTo(n, d) {
+    var p = Math.pow(10, d);
+    return Math.round(n * p) / p;
+  }
+  function trimNum(n, d) {
+    return String(roundTo(n, d));
+  }
+  function showErr(el, msg) {
+    el.textContent = msg;
+    el.classList.add("show");
+  }
+  function hideErr(el) {
+    el.textContent = "";
+    el.classList.remove("show");
+  }
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 1600);
+  }
+  function gcd(a, b) {
+    while (b) { var t = a % b; a = b; b = t; }
+    return a;
+  }
+  function approxTextW(s, fs) {
+    var w = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (c >= 0xAC00 && c <= 0xD7A3) w += fs * 1.0;
+      else if (c === 32 || c === 44 || c === 46) w += fs * 0.3;
+      else w += fs * 0.62;
+    }
+    return w;
+  }
+
+  /* ---------- feet / inch ---------- */
+  function fracLabel(n) {
+    if (n === 0) return "0";
+    var g = gcd(n, FRAC_N);
+    return (n / g) + "/" + (FRAC_N / g);
+  }
+  function buildFracOptions(select) {
+    var html = '<option value="0">0</option>';
+    for (var n = 1; n < FRAC_N; n++) {
+      html += '<option value="' + (n / FRAC_N) + '">' + fracLabel(n) + "</option>";
+    }
+    select.innerHTML = html;
+  }
+  function mmToFtIn(mm) {
+    var totalIn = mm / MM_PER_IN;
+    var sixteenths = Math.round(totalIn * FRAC_N);
+    var ft = Math.floor(sixteenths / (FRAC_N * 12));
+    var rem = sixteenths - ft * FRAC_N * 12;
+    var inch = Math.floor(rem / FRAC_N);
+    var fn = rem - inch * FRAC_N;
+    return { ft: ft, inch: inch, fn: fn, frac: fn / FRAC_N, totalIn: totalIn, roundedIn: sixteenths / FRAC_N };
+  }
+  function ftInToMm(ft, inch, frac) {
+    return ((ft || 0) * 12 + (inch || 0) + (frac || 0)) * MM_PER_IN;
+  }
+  function ftInText(mm) {
+    if (!Number.isFinite(mm)) return "-";
+    var f = mmToFtIn(mm);
+    var s = f.ft + "' " + f.inch;
+    if (f.fn > 0) {
+      var g = gcd(f.fn, FRAC_N);
+      s += " " + (f.fn / g) + "/" + (FRAC_N / g);
+    }
+    return s + '"';
+  }
+  function setFtInFields(mm, ftEl, inEl, fracEl) {
+    var f = mmToFtIn(mm);
+    ftEl.value = f.ft;
+    inEl.value = f.inch;
+    fracEl.value = String(f.frac);
+  }
+
+  /* ---------- tabs ---------- */
+  var activeTab = "unit";
+  function showTab(name) {
+    activeTab = name;
+    document.querySelectorAll(".tab-btn").forEach(function (b) {
+      var on = b.dataset.tab === name;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    document.querySelectorAll(".panel").forEach(function (p) {
+      p.hidden = p.dataset.panel !== name;
+    });
+    try { sessionStorage.setItem(TAB_KEY, name); } catch (e) {}
+  }
+  document.querySelectorAll(".tab-btn").forEach(function (b) {
+    b.addEventListener("click", function () { showTab(b.dataset.tab); });
+  });
+
+  /* =========================================================
+     TAB 1: 단위·계산
+     ========================================================= */
+  var uMM = $("uMM"), uFt = $("uFt"), uIn = $("uIn"), uFrac = $("uFrac");
+  var jMM = $("jMM"), jJa = $("jJa"), jChi = $("jChi"), jPun = $("jPun");
+  var aFt = $("aFt"), aIn = $("aIn"), aFrac = $("aFrac");
+  var bFt = $("bFt"), bIn = $("bIn"), bFrac = $("bFrac");
+  var aMM = $("aMM"), bMM = $("bMM");
+  var addMode = "ftin";
+
+  function updateUnitHero(mm) {
+    var err = $("uHeroErr");
+    if (!Number.isFinite(mm) || mm < 0) {
+      showErr(err, "0 이상의 숫자를 입력해 주세요.");
+      $("uHeroFt").textContent = "-";
+      $("uHeroMm").innerHTML = "-";
+      $("uMetIn").innerHTML = "-";
+      $("uMetErr").innerHTML = "-";
+      $("uMetJa").textContent = "-";
+      return;
+    }
+    hideErr(err);
+    var f = mmToFtIn(mm);
+    $("uHeroFt").textContent = ftInText(mm);
+    $("uHeroMm").innerHTML = fmt(mm, 2) + '<span class="unit">mm</span>';
+    $("uMetIn").innerHTML = fmtFixed(f.totalIn, 2) + '<span class="u">"</span>';
+    $("uMetErr").innerHTML = fmtFixed(Math.abs(f.roundedIn - f.totalIn) * MM_PER_IN, 2) + '<span class="u">mm</span>';
+    var ja = Math.floor(mm / JA);
+    var rem = mm - ja * JA;
+    var chi = Math.floor(rem / CHI);
+    rem -= chi * CHI;
+    var pun = rem / PUN;
+    $("uMetJa").textContent = ja + "자 " + chi + "치 " + fmt(pun, 1) + "푼";
+  }
+
+  function onMMInput() {
+    var mm = numVal(uMM, NaN);
+    if (!Number.isFinite(mm) || mm < 0) {
+      updateUnitHero(NaN);
+      return;
+    }
+    setFtInFields(mm, uFt, uIn, uFrac);
+    updateUnitHero(mm);
+  }
+  function onFtInInput() {
+    var ft = numVal(uFt, 0);
+    var inch = numVal(uIn, 0);
+    var frac = parseFloat(uFrac.value);
+    if (!Number.isFinite(frac)) frac = 0;
+    var mm = ftInToMm(ft, inch, frac);
+    if (document.activeElement !== uMM) uMM.value = roundTo(mm, 2);
+    updateUnitHero(mm);
+  }
+  uMM.addEventListener("input", onMMInput);
+  [uFt, uIn, uFrac].forEach(function (el) {
+    el.addEventListener("input", onFtInInput);
+    el.addEventListener("change", onFtInInput);
+  });
+
+  function jcpFromFields() {
+    var ja = numVal(jJa, 0), chi = numVal(jChi, 0), pun = numVal(jPun, 0);
+    var mm = ja * JA + chi * CHI + pun * PUN;
+    if (document.activeElement !== jMM) jMM.value = roundTo(mm, 2);
+  }
+  function jcpFromMMInput() {
+    var mm = numVal(jMM, NaN);
+    if (!Number.isFinite(mm) || mm < 0) return;
+    var ja = Math.floor(mm / JA);
+    var rem = mm - ja * JA;
+    var chi = Math.floor(rem / CHI);
+    rem -= chi * CHI;
+    var pun = rem / PUN;
+    jJa.value = ja;
+    jChi.value = chi;
+    jPun.value = roundTo(pun, 2);
+  }
+  jMM.addEventListener("input", jcpFromMMInput);
+  [jJa, jChi, jPun].forEach(function (el) { el.addEventListener("input", jcpFromFields); });
+
+  function readAddPair() {
+    if (addMode === "ftin") {
+      var a = ftInToMm(numVal(aFt, 0), numVal(aIn, 0), parseFloat(aFrac.value) || 0);
+      var b = ftInToMm(numVal(bFt, 0), numVal(bIn, 0), parseFloat(bFrac.value) || 0);
+      return [a, b];
+    }
+    return [numVal(aMM, 0), numVal(bMM, 0)];
+  }
+  function recalcAdd() {
+    var pair = readAddPair();
+    var a = pair[0], b = pair[1];
+    var sum = a + b, diff = a - b;
+    if (addMode === "ftin") {
+      $("addSum").textContent = ftInText(sum);
+      $("addSumSub").textContent = fmt(sum, 1) + " mm";
+      $("addDiff").textContent = (diff < 0 ? "−" : "") + ftInText(Math.abs(diff));
+      $("addDiffSub").textContent = fmt(diff, 1) + " mm";
+    } else {
+      $("addSum").innerHTML = fmt(sum, 1) + '<span class="u">mm</span>';
+      $("addSumSub").textContent = ftInText(sum);
+      $("addDiff").innerHTML = (diff < 0 ? "−" : "") + fmt(Math.abs(diff), 1) + '<span class="u">mm</span>';
+      $("addDiffSub").textContent = ftInText(Math.abs(diff));
+    }
+  }
+  function switchAddMode(next) {
+    var pair = readAddPair();
+    addMode = next;
+    document.querySelectorAll("#addModeSeg .seg-btn").forEach(function (b2) {
+      b2.classList.toggle("active", b2.dataset.addmode === next);
+    });
+    $("addFtPanel").hidden = next !== "ftin";
+    $("addMmPanel").hidden = next !== "mm";
+    if (next === "ftin") {
+      setFtInFields(pair[0], aFt, aIn, aFrac);
+      setFtInFields(pair[1], bFt, bIn, bFrac);
+    } else {
+      aMM.value = roundTo(pair[0], 1);
+      bMM.value = roundTo(pair[1], 1);
+    }
+    recalcAdd();
+  }
+  document.querySelectorAll("#addModeSeg .seg-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (btn.dataset.addmode !== addMode) switchAddMode(btn.dataset.addmode);
+    });
+  });
+  [aFt, aIn, aFrac, bFt, bIn, bFrac, aMM, bMM].forEach(function (el) {
+    el.addEventListener("input", recalcAdd);
+    el.addEventListener("change", recalcAdd);
+  });
+  document.querySelectorAll("#sizeChips .chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      var mm = parseFloat(chip.dataset.mm);
+      if (addMode === "ftin") setFtInFields(mm, bFt, bIn, bFrac);
+      else bMM.value = mm;
+      recalcAdd();
+    });
+  });
+
+  function collectUnit() {
+    return {
+      mm: uMM.value, ja: jJa.value, chi: jChi.value, pun: jPun.value,
+      addMode: addMode,
+      af: aFt.value, ai: aIn.value, afrac: aFrac.value,
+      bf: bFt.value, bi: bIn.value, bfrac: bFrac.value,
+      amm: aMM.value, bmm: bMM.value
+    };
+  }
+  function applyUnit(st) {
+    if (!st) return;
+    var mode = st.addMode === "mm" ? "mm" : "ftin";
+    addMode = mode;
+    document.querySelectorAll("#addModeSeg .seg-btn").forEach(function (b2) {
+      b2.classList.toggle("active", b2.dataset.addmode === addMode);
+    });
+    $("addFtPanel").hidden = addMode !== "ftin";
+    $("addMmPanel").hidden = addMode !== "mm";
+    uMM.value = st.mm;
+    onMMInput();
+    jJa.value = st.ja; jChi.value = st.chi; jPun.value = st.pun;
+    jcpFromFields();
+    if (document.activeElement === jMM) jMM.blur();
+    jJa.value = st.ja; jChi.value = st.chi; jPun.value = st.pun;
+    var mmj = (parseFloat(st.ja) || 0) * JA + (parseFloat(st.chi) || 0) * CHI + (parseFloat(st.pun) || 0) * PUN;
+    jMM.value = roundTo(mmj, 2);
+    aFt.value = st.af; aIn.value = st.ai; aFrac.value = st.afrac;
+    bFt.value = st.bf; bIn.value = st.bi; bFrac.value = st.bfrac;
+    aMM.value = st.amm; bMM.value = st.bmm;
+    recalcAdd();
+  }
+
+  /* =========================================================
+     TAB 2: 자재 물량
+     ========================================================= */
+  var SHEETS = {
+    "3x6": { w: 910, h: 1820, name: "3×6 합판·석고" },
+    "4x8": { w: 1220, h: 2440, name: "4×8 합판·OSB" },
+    "3x8": { w: 910, h: 2440, name: "3×8 합판·석고" }
+  };
+  var SHEET_SHORT = { "3x6": "3×6", "4x8": "4×8", "3x8": "3×8", custom: "직접" };
+  var aAreaMode = "wxh";
+  var aUnit = "m";
+  var aDirectUnit = "sqm";
+  var aSheetKey = "4x8";
+  var lSectionUnit = "mm";
+  var lLenUnit = "m";
+
+  function syncAreaUI() {
+    document.querySelectorAll("#aAreaModeSeg .seg-btn").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.areamode === aAreaMode);
+    });
+    $("aPanelWxh").hidden = aAreaMode !== "wxh";
+    $("aPanelDirect").hidden = aAreaMode !== "direct";
+    document.querySelectorAll("#aUnitSeg .seg-btn").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.aunit === aUnit);
+    });
+    $("aWu").textContent = aUnit;
+    $("aHu").textContent = aUnit;
+    document.querySelectorAll("#aDirectUnitSeg .seg-btn").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.dunit === aDirectUnit);
+    });
+    $("aDirectU").textContent = aDirectUnit === "sqm" ? "㎡" : "평";
+    document.querySelectorAll("#aSheetSeg .seg-btn").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.sheet === aSheetKey);
+    });
+    $("aCustomSheet").hidden = aSheetKey !== "custom";
+  }
+  function getAreaM2() {
+    if (aAreaMode === "wxh") {
+      var w = numVal($("aW"), NaN), h = numVal($("aH"), NaN);
+      if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return NaN;
+      if (aUnit === "mm") { w = w / 1000; h = h / 1000; }
+      return w * h;
+    }
+    var v = numVal($("aDirect"), NaN);
+    if (!Number.isFinite(v) || v <= 0) return NaN;
+    return aDirectUnit === "sqm" ? v : v * PYEONG_M2;
+  }
+  function getSheet() {
+    if (aSheetKey === "custom") {
+      return { w: numVal($("aSheetW"), 0), h: numVal($("aSheetH"), 0), name: "직접 규격" };
+    }
+    return SHEETS[aSheetKey];
+  }
+  function recalcArea() {
+    var area = getAreaM2();
+    var sheet = getSheet();
+    var loss = Math.max(0, numVal($("aLoss"), 0));
+    var sheetArea = sheet.w * sheet.h / 1e6;
+    if (sheetArea > 0) {
+      $("aSheetInfo").textContent = sheet.name + " · " + fmt(sheet.w, 0) + "×" + fmt(sheet.h, 0) + "mm · 1장 " + fmtFixed(sheetArea, 4) + "㎡";
+    } else {
+      $("aSheetInfo").textContent = "판재 가로·세로를 mm로 입력해 주세요.";
+    }
+    document.querySelectorAll("#aLossChips .chip").forEach(function (c) {
+      c.classList.toggle("active", parseFloat(c.dataset.loss) === loss);
+    });
+    var err = $("aHeroErr");
+    if (!Number.isFinite(area) || area <= 0 || sheetArea <= 0) {
+      showErr(err, "시공 면적과 판재 규격을 0보다 크게 입력해 주세요.");
+      $("aHeroSheets").innerHTML = "-";
+      $("aHeroAreaLabel").textContent = "순 면적";
+      $("aHeroArea").innerHTML = "-";
+      $("aMetBase").innerHTML = "-";
+      $("aMetLossArea").innerHTML = "-";
+      $("aMetLeft").innerHTML = "-";
+      $("aHeroNote").textContent = "";
+      return;
+    }
+    hideErr(err);
+    var baseSheets = Math.ceil(area / sheetArea);
+    var lossArea = area * loss / 100;
+    var lossIncl = area + lossArea;
+    var finalSheets = Math.ceil(lossIncl / sheetArea);
+    var totalArea = finalSheets * sheetArea;
+    var leftover = totalArea - area;
+    var leftoverPct = totalArea > 0 ? leftover / totalArea * 100 : 0;
+    var pyeong = area / PYEONG_M2;
+
+    $("aHeroSheets").innerHTML = finalSheets + '<span class="unit">장</span>';
+    $("aHeroAreaLabel").textContent = "순 면적 · " + fmtFixed(pyeong, 2) + "평";
+    $("aHeroArea").innerHTML = fmtFixed(area, 2) + '<span class="unit">㎡</span>';
+    $("aMetBase").innerHTML = baseSheets + '<span class="u">장</span>';
+    $("aMetLossArea").innerHTML = fmtFixed(lossIncl, 2) + '<span class="u">㎡</span>';
+    $("aMetLeft").innerHTML = fmt(leftoverPct, 0) + '<span class="u">%</span>';
+    $("aHeroNote").textContent = "발주 " + finalSheets + "장 · 총 " + fmtFixed(totalArea, 2) + "㎡ · 잔여 " + fmtFixed(leftover, 2) + "㎡ (로스 " + fmtFixed(lossArea, 2) + "㎡ 포함)";
+  }
+
+  $("aW").addEventListener("input", recalcArea);
+  $("aH").addEventListener("input", recalcArea);
+  $("aDirect").addEventListener("input", recalcArea);
+  $("aLoss").addEventListener("input", recalcArea);
+  $("aSheetW").addEventListener("input", recalcArea);
+  $("aSheetH").addEventListener("input", recalcArea);
+  document.querySelectorAll("#aLossChips .chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      $("aLoss").value = chip.dataset.loss;
+      recalcArea();
+    });
+  });
+  document.querySelectorAll("#aAreaModeSeg .seg-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var next = btn.dataset.areamode;
+      if (next === aAreaMode) return;
+      if (next === "direct") {
+        var area = getAreaM2();
+        if (Number.isFinite(area) && area > 0) {
+          $("aDirect").value = roundTo(aDirectUnit === "sqm" ? area : area / PYEONG_M2, 3);
+        }
+      }
+      aAreaMode = next;
+      syncAreaUI();
+      recalcArea();
+    });
+  });
+  document.querySelectorAll("#aUnitSeg .seg-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var next = btn.dataset.aunit;
+      if (next === aUnit) return;
+      var w = numVal($("aW"), NaN), h = numVal($("aH"), NaN);
+      if (next === "mm") {
+        if (Number.isFinite(w)) $("aW").value = roundTo(w * 1000, 1);
+        if (Number.isFinite(h)) $("aH").value = roundTo(h * 1000, 1);
+      } else {
+        if (Number.isFinite(w)) $("aW").value = roundTo(w / 1000, 3);
+        if (Number.isFinite(h)) $("aH").value = roundTo(h / 1000, 3);
+      }
+      aUnit = next;
+      syncAreaUI();
+      recalcArea();
+    });
+  });
+  document.querySelectorAll("#aDirectUnitSeg .seg-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var next = btn.dataset.dunit;
+      if (next === aDirectUnit) return;
+      var v = numVal($("aDirect"), NaN);
+      if (Number.isFinite(v)) {
+        $("aDirect").value = roundTo(next === "pyeong" ? v / PYEONG_M2 : v * PYEONG_M2, 3);
+      }
+      aDirectUnit = next;
+      syncAreaUI();
+      recalcArea();
+    });
+  });
+  document.querySelectorAll("#aSheetSeg .seg-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      aSheetKey = btn.dataset.sheet;
+      syncAreaUI();
+      recalcArea();
+    });
+  });
+
+  /* studs */
+  function studPieces(count, height, stock) {
+    if (!(height > 0)) return 0;
+    var per = Math.floor(stock / height);
+    if (per >= 1) return Math.ceil(count / per);
+    return Math.ceil(count * height / stock);
+  }
+  function recalcStuds() {
+    var L = numVal($("sWallLen"), NaN);
+    var H = numVal($("sHeight"), NaN);
+    var sp = numVal($("sSpacing"), NaN);
+    var extra = Math.max(0, numVal($("sExtra"), 0));
+    document.querySelectorAll("#sSpacingChips .chip").forEach(function (c) {
+      c.classList.toggle("active", parseFloat(c.dataset.sp) === sp);
+    });
+    if (!Number.isFinite(L) || L <= 0 || !Number.isFinite(H) || H <= 0 || !Number.isFinite(sp) || sp <= 0) {
+      $("sStuds").innerHTML = "-";
+      $("sStudsSub").textContent = "";
+      $("sPlates").innerHTML = "-";
+      $("sPlatesSub").textContent = "";
+      [2400, 2700, 3600].forEach(function (stock) {
+        $("sPlate" + stock).textContent = "-";
+        $("sStud" + stock).textContent = "-";
+      });
+      $("sTip").textContent = "벽 길이·높이·간격을 0보다 크게 입력해 주세요.";
+      return;
+    }
+    var base = Math.ceil(L / sp) + 1;
+    var studs = Math.ceil(base * (1 + extra / 100));
+    var extraCount = studs - base;
+    var plateOne = L * (1 + extra / 100) / 1000;
+    var plateTotal = plateOne * 2;
+    $("sStuds").innerHTML = studs + '<span class="u">본</span>';
+    $("sStudsSub").textContent = "기본 " + base + " + 여분 " + extraCount + " · 시작·끝 포함";
+    $("sPlates").innerHTML = fmtFixed(plateTotal, 2) + '<span class="u">m</span>';
+    $("sPlatesSub").textContent = "톱 " + fmtFixed(plateOne, 2) + "m + 바텀 " + fmtFixed(plateOne, 2) + "m";
+    [2400, 2700, 3600].forEach(function (stock) {
+      $("sPlate" + stock).textContent = Math.ceil(plateTotal * 1000 / stock) + "본";
+      $("sStud" + stock).textContent = studPieces(studs, H, stock) + "본";
+    });
+    $("sTip").textContent = "스터드 = ⌈" + fmt(L, 0) + " ÷ " + fmt(sp, 0) + "⌉ + 1 = " + base + "본(시작·끝 포함) → 여분 " + fmt(extra, 0) + "% 반영 " + studs + "본 · 플레이트 = 벽 길이 × 2 × (1 + 여분)";
+  }
+  ["sWallLen", "sHeight", "sSpacing", "sExtra"].forEach(function (id) {
+    $(id).addEventListener("input", recalcStuds);
+  });
+  document.querySelectorAll("#sSpacingChips .chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      $("sSpacing").value = chip.dataset.sp;
+      recalcStuds();
+    });
+  });
+
+  /* lumber */
+  function syncLumberUI() {
+    document.querySelectorAll("#lSectionSeg .seg-btn").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.lu === lSectionUnit);
+    });
+    document.querySelectorAll("#lLenSeg .seg-btn").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.lu === lLenUnit);
+    });
+    var su = lSectionUnit === "mm" ? "mm" : "치";
+    $("lThickU").textContent = su;
+    $("lWidthU").textContent = su;
+    $("lLenU").textContent = lLenUnit === "m" ? "m" : "자";
+  }
+  function recalcLumber() {
+    var t = numVal($("lThick"), NaN), w = numVal($("lWidth"), NaN), len = numVal($("lLen"), NaN), q = numVal($("lQty"), 1);
+    if (!Number.isFinite(q) || q < 0) q = 0;
+    if (!Number.isFinite(t) || t <= 0 || !Number.isFinite(w) || w <= 0 || !Number.isFinite(len) || len <= 0) {
+      $("lJae").innerHTML = "-";
+      $("lVol").innerHTML = "-";
+      return;
+    }
+    var tChi = lSectionUnit === "mm" ? t / CHI : t;
+    var wChi = lSectionUnit === "mm" ? w / CHI : w;
+    var lenJa = lLenUnit === "m" ? len / JA_IN_M : len;
+    var jae = (tChi * wChi * lenJa) / 12 * q;
+    var vol = jae * JAE_M3;
+    $("lJae").innerHTML = fmt(jae, 2) + '<span class="u">재</span>';
+    $("lVol").innerHTML = fmt(vol, 4) + '<span class="u">㎥</span>';
+  }
+  ["lThick", "lWidth", "lLen", "lQty"].forEach(function (id) {
+    $(id).addEventListener("input", recalcLumber);
+  });
+  document.querySelectorAll("#lSectionSeg .seg-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var next = btn.dataset.lu;
+      if (next === lSectionUnit) return;
+      var t = numVal($("lThick"), NaN), w = numVal($("lWidth"), NaN);
+      if (next === "chi") {
+        if (Number.isFinite(t)) $("lThick").value = roundTo(t / CHI, 3);
+        if (Number.isFinite(w)) $("lWidth").value = roundTo(w / CHI, 3);
+      } else {
+        if (Number.isFinite(t)) $("lThick").value = roundTo(t * CHI, 2);
+        if (Number.isFinite(w)) $("lWidth").value = roundTo(w * CHI, 2);
+      }
+      lSectionUnit = next;
+      syncLumberUI();
+      recalcLumber();
+    });
+  });
+  document.querySelectorAll("#lLenSeg .seg-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var next = btn.dataset.lu;
+      if (next === lLenUnit) return;
+      var v = numVal($("lLen"), NaN);
+      if (Number.isFinite(v)) {
+        $("lLen").value = next === "ja" ? roundTo(v / JA_IN_M, 2) : roundTo(v * JA_IN_M, 3);
+      }
+      lLenUnit = next;
+      syncLumberUI();
+      recalcLumber();
+    });
+  });
+
+  function collectMaterial() {
+    return {
+      areaMode: aAreaMode, aUnit: aUnit, directUnit: aDirectUnit, sheetKey: aSheetKey,
+      w: $("aW").value, h: $("aH").value, direct: $("aDirect").value,
+      loss: $("aLoss").value, sheetW: $("aSheetW").value, sheetH: $("aSheetH").value,
+      wallLen: $("sWallLen").value, wallHeight: $("sHeight").value, spacing: $("sSpacing").value, extra: $("sExtra").value,
+      lThick: $("lThick").value, lWidth: $("lWidth").value, lLen: $("lLen").value, lQty: $("lQty").value,
+      lSectionUnit: lSectionUnit, lLenUnit: lLenUnit
+    };
+  }
+  function applyMaterial(st) {
+    if (!st) return;
+    aAreaMode = st.areaMode === "direct" ? "direct" : "wxh";
+    aUnit = st.aUnit === "mm" ? "mm" : "m";
+    aDirectUnit = st.directUnit === "pyeong" ? "pyeong" : "sqm";
+    aSheetKey = SHEETS[st.sheetKey] ? st.sheetKey : (st.sheetKey === "custom" ? "custom" : "4x8");
+    lSectionUnit = st.lSectionUnit === "chi" ? "chi" : "mm";
+    lLenUnit = st.lLenUnit === "ja" ? "ja" : "m";
+    $("aW").value = st.w; $("aH").value = st.h; $("aDirect").value = st.direct;
+    $("aLoss").value = st.loss; $("aSheetW").value = st.sheetW; $("aSheetH").value = st.sheetH;
+    $("sWallLen").value = st.wallLen; $("sHeight").value = st.wallHeight; $("sSpacing").value = st.spacing; $("sExtra").value = st.extra;
+    $("lThick").value = st.lThick; $("lWidth").value = st.lWidth; $("lLen").value = st.lLen; $("lQty").value = st.lQty;
+    syncAreaUI();
+    syncLumberUI();
+    recalcArea();
+    recalcStuds();
+    recalcLumber();
+  }
+
+  /* =========================================================
+     TAB 3: 지붕·서까래
+     ========================================================= */
+  var rSlopeMode = "ratio";
+  var rPitch = 4 / 12;
+  var rDoubleSide = true;
+
+  function slopeToPitch(v, mode) {
+    if (mode === "ratio") return v / 12;
+    if (mode === "pct") return v / 100;
+    return Math.tan(v * Math.PI / 180);
+  }
+  function pitchToSlope(p, mode) {
+    if (mode === "ratio") return p * 12;
+    if (mode === "pct") return p * 100;
+    return Math.atan(p) * 180 / Math.PI;
+  }
+  function syncRiseField() {
+    var run = numVal($("rRun"), NaN);
+    if (Number.isFinite(run) && run > 0 && rPitch > 0 && rPitch < 5.67) {
+      $("rRise").value = roundTo(run * rPitch, 1);
+    }
+  }
+  function syncSlopeField() {
+    if (rPitch > 0 && rPitch < 5.67) {
+      $("rSlope").value = trimNum(pitchToSlope(rPitch, rSlopeMode), rSlopeMode === "ratio" ? 3 : 2);
+    }
+  }
+  function clearRoofOutputs() {
+    $("rHeroRafter").innerHTML = "-";
+    $("rHeroRise").innerHTML = "-";
+    ["rMetAngle", "rMetPitch", "rMetBody", "rMetPlumb", "rMetSeat", "rMetOver"].forEach(function (id) { $(id).innerHTML = "-"; });
+    $("rMetRatio").textContent = "";
+    $("roofSvg").innerHTML = "";
+    $("rCount").innerHTML = "-";
+    $("rCountSub").textContent = "";
+    $("rTotalLen").innerHTML = "-";
+    $("rTotalLenSub").textContent = "";
+  }
+  function drawRoof(run, pitch, over, totalRafter) {
+    var totalRun = run + over;
+    var eaveRise = totalRun * pitch;
+    var baseY = 148, cx = 160;
+    var availW = 284, availH = 96;
+    var s = Math.min(availW / (2 * totalRun), eaveRise > 0 ? availH / eaveRise : Infinity);
+    var xl = cx - totalRun * s, xr = cx + totalRun * s;
+    var xwl = cx - run * s, xwr = cx + run * s;
+    var ridgeY = baseY - eaveRise * s;
+    var rad = Math.atan(pitch);
+    var deg = rad * 180 / Math.PI;
+    var rise = run * pitch;
+    var parts = [];
+
+    parts.push('<line x1="' + xl.toFixed(1) + '" y1="' + baseY + '" x2="' + xr.toFixed(1) + '" y2="' + baseY + '" stroke="rgba(255,255,255,0.18)" stroke-width="1" stroke-dasharray="4 4"/>');
+    parts.push('<polygon points="' + xl.toFixed(1) + "," + baseY + " " + cx + "," + ridgeY.toFixed(1) + " " + xr.toFixed(1) + "," + baseY + '" fill="rgba(96,165,250,0.20)" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>');
+    [xwl, xwr].forEach(function (x) {
+      parts.push('<line x1="' + x.toFixed(1) + '" y1="' + baseY + '" x2="' + x.toFixed(1) + '" y2="' + (baseY - 7) + '" stroke="rgba(255,255,255,0.6)" stroke-width="1.5"/>');
+    });
+    parts.push('<line x1="' + cx + '" y1="' + ridgeY.toFixed(1) + '" x2="' + cx + '" y2="' + baseY + '" stroke="#FDE68A" stroke-width="1.5" stroke-dasharray="4 3"/>');
+    /* rise label near the base line, left of the rise line (widest space) */
+    var riseY = baseY - 12;
+    var availRise = (riseY - 8 - ridgeY) / pitch;
+    var riseFull = "높이 " + fmt(rise, 0);
+    var riseNum = fmt(rise, 0);
+    var riseText = availRise >= approxTextW(riseFull, 11) + 8 ? riseFull : riseNum;
+    parts.push('<text x="' + (cx - 8) + '" y="' + riseY + '" fill="#FDE68A" font-size="11" font-weight="700" text-anchor="end" font-family="Pretendard, sans-serif">' + riseText + "</text>");
+
+    /* run dimension under base */
+    var dimY = baseY + 12;
+    parts.push('<line x1="' + xwl.toFixed(1) + '" y1="' + dimY + '" x2="' + cx + '" y2="' + dimY + '" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>');
+    [xwl, cx].forEach(function (x) {
+      parts.push('<line x1="' + x.toFixed(1) + '" y1="' + (dimY - 4) + '" x2="' + x.toFixed(1) + '" y2="' + (dimY + 4) + '" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>');
+    });
+    parts.push('<text x="' + ((xwl + cx) / 2).toFixed(1) + '" y="' + (dimY + 14) + '" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle" font-family="Pretendard, sans-serif">Run ' + fmt(run, 0) + "</text>");
+    if (over > 0) {
+      var y2 = dimY + 20;
+      parts.push('<line x1="' + xl.toFixed(1) + '" y1="' + y2 + '" x2="' + xwl.toFixed(1) + '" y2="' + y2 + '" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>');
+      parts.push('<line x1="' + xwl.toFixed(1) + '" y1="' + (y2 - 4) + '" x2="' + xwl.toFixed(1) + '" y2="' + (y2 + 4) + '" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>');
+      var cheomaX = Math.min(294, Math.max(24, (xl + xwl) / 2));
+      parts.push('<text x="' + cheomaX.toFixed(1) + '" y="' + (y2 + 12) + '" fill="rgba(255,255,255,0.85)" font-size="10.5" font-weight="600" text-anchor="middle" font-family="Pretendard, sans-serif">처마 ' + fmt(over, 0) + "</text>");
+    }
+
+    /* angle arc + label (above the left slope) */
+    var arcR = Math.min(24, (xr - xl) * 0.12);
+    var ax = xl + arcR * Math.cos(rad), ay = baseY - arcR * Math.sin(rad);
+    parts.push('<path d="M' + (xl + arcR).toFixed(1) + "," + baseY + " A" + arcR.toFixed(1) + "," + arcR.toFixed(1) + " 0 0 0 " + ax.toFixed(1) + "," + ay.toFixed(1) + '" fill="none" stroke="#93C5FD" stroke-width="2"/>');
+    var angLabelY = baseY - Math.max(17, 32 * Math.tan(rad) + 6);
+    parts.push('<text x="' + (xl + 2).toFixed(1) + '" y="' + angLabelY.toFixed(1) + '" fill="#BFDBFE" font-size="11" font-weight="700" font-family="Pretendard, sans-serif">' + fmt(deg, 1) + "°</text>");
+
+    /* rafter label: along the right slope, just above the line */
+    var mx = (cx + xr) / 2, my = (ridgeY + baseY) / 2;
+    parts.push('<text x="0" y="0" transform="translate(' + mx.toFixed(1) + ',' + my.toFixed(1) + ') rotate(' + deg.toFixed(2) + ')" dy="-7" fill="#FFFFFF" font-size="11.5" font-weight="700" text-anchor="middle" font-family="Pretendard, sans-serif">서까래 ' + fmt(totalRafter, 0) + "</text>");
+
+    $("roofSvg").innerHTML = parts.join("");
+  }
+
+  function recalcRoof() {
+    var run = numVal($("rRun"), NaN);
+    var over = Math.max(0, numVal($("rOverhang"), 0));
+    var err = $("rHeroErr");
+    if (!Number.isFinite(run) || run <= 0 || !Number.isFinite(rPitch) || rPitch <= 0 || rPitch > 5.67) {
+      showErr(err, "수평 스팬과 물매(0보다 크고 80° 미만)를 입력해 주세요.");
+      clearRoofOutputs();
+      return;
+    }
+    hideErr(err);
+    var rad = Math.atan(rPitch);
+    var deg = rad * 180 / Math.PI;
+    var rise = run * rPitch;
+    var body = Math.sqrt(run * run + rise * rise);
+    var totalRun = run + over;
+    var eaveRise = totalRun * rPitch;
+    var totalRafter = Math.sqrt(totalRun * totalRun + eaveRise * eaveRise);
+    var overLen = totalRafter - body;
+    var pct = rPitch * 100;
+    var ratio = rPitch * 12;
+    var plumb = 90 - deg;
+    var seat = deg;
+
+    $("rHeroRafter").innerHTML = fmt(totalRafter, 1) + '<span class="unit">mm</span>';
+    $("rHeroRise").innerHTML = fmt(rise, 1) + '<span class="unit">mm</span>';
+    $("rMetAngle").innerHTML = fmt(deg, 1) + '<span class="u">°</span>';
+    $("rMetRatio").textContent = fmt(ratio, 2) + ":12";
+    $("rMetPitch").innerHTML = fmt(pct, 1) + '<span class="u">%</span>';
+    $("rMetBody").innerHTML = fmt(body, 1) + '<span class="u">mm</span>';
+    $("rMetPlumb").innerHTML = fmt(plumb, 1) + '<span class="u">°</span>';
+    $("rMetSeat").innerHTML = fmt(seat, 1) + '<span class="u">°</span>';
+    $("rMetOver").innerHTML = fmt(overLen, 1) + '<span class="u">mm</span>';
+    drawRoof(run, rPitch, over, totalRafter);
+
+    var widthM = numVal($("rWidth"), NaN);
+    var sp = numVal($("rSpacing"), NaN);
+    document.querySelectorAll("#rSpacingChips .chip").forEach(function (c) {
+      c.classList.toggle("active", parseFloat(c.dataset.sp) === sp);
+    });
+    document.querySelectorAll("#rPitchChips .chip").forEach(function (c) {
+      c.classList.toggle("active", Math.abs(parseFloat(c.dataset.ratio) - ratio) < 0.005);
+    });
+    if (Number.isFinite(widthM) && widthM > 0 && Number.isFinite(sp) && sp > 0) {
+      var oneSide = Math.ceil(widthM * 1000 / sp) + 1;
+      var count = oneSide * (rDoubleSide ? 2 : 1);
+      $("rCount").innerHTML = count + '<span class="u">본</span>';
+      $("rCountSub").textContent = rDoubleSide ? "한쪽 " + oneSide + "본 × 2" : "한쪽 " + oneSide + "본 (한면)";
+      var totalLen = count * totalRafter / 1000;
+      $("rTotalLen").innerHTML = fmt(totalLen, 1) + '<span class="u">m</span>';
+      $("rTotalLenSub").textContent = count + "본 × " + fmt(totalRafter, 1) + "mm";
+    } else {
+      $("rCount").innerHTML = "-";
+      $("rCountSub").textContent = "";
+      $("rTotalLen").innerHTML = "-";
+      $("rTotalLenSub").textContent = "";
+    }
+  }
+
+  $("rRun").addEventListener("input", function () {
+    recalcRoof();
+    syncRiseField();
+  });
+  $("rOverhang").addEventListener("input", recalcRoof);
+  $("rRise").addEventListener("input", function () {
+    var run = numVal($("rRun"), NaN);
+    var v = numVal($("rRise"), NaN);
+    if (Number.isFinite(run) && run > 0 && Number.isFinite(v) && v > 0) {
+      rPitch = v / run;
+      syncSlopeField();
+    } else {
+      rPitch = 0;
+    }
+    recalcRoof();
+  });
+  $("rSlope").addEventListener("input", function () {
+    var v = numVal($("rSlope"), NaN);
+    rPitch = Number.isFinite(v) && v > 0 ? slopeToPitch(v, rSlopeMode) : 0;
+    recalcRoof();
+    syncRiseField();
+  });
+  document.querySelectorAll("#rSlopeSeg .seg-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      rSlopeMode = btn.dataset.sm;
+      document.querySelectorAll("#rSlopeSeg .seg-btn").forEach(function (b) {
+        b.classList.toggle("active", b === btn);
+      });
+      syncSlopeField();
+      recalcRoof();
+    });
+  });
+  document.querySelectorAll("#rPitchChips .chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      rPitch = parseFloat(chip.dataset.ratio) / 12;
+      syncSlopeField();
+      syncRiseField();
+      recalcRoof();
+    });
+  });
+  $("rWidth").addEventListener("input", recalcRoof);
+  $("rSpacing").addEventListener("input", recalcRoof);
+  document.querySelectorAll("#rSpacingChips .chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      $("rSpacing").value = chip.dataset.sp;
+      recalcRoof();
+    });
+  });
+  $("rDouble").addEventListener("click", function () {
+    rDoubleSide = !rDoubleSide;
+    $("rDouble").classList.toggle("active", rDoubleSide);
+    $("rDouble").setAttribute("aria-pressed", rDoubleSide ? "true" : "false");
+    recalcRoof();
+  });
+
+  function collectRoof() {
+    return {
+      run: $("rRun").value,
+      slopeMode: rSlopeMode,
+      slopeVal: $("rSlope").value,
+      overhang: $("rOverhang").value,
+      width: $("rWidth").value,
+      spacing: $("rSpacing").value,
+      doubleSide: rDoubleSide
+    };
+  }
+  function applyRoof(st) {
+    if (!st) return;
+    $("rRun").value = st.run;
+    $("rOverhang").value = st.overhang;
+    $("rWidth").value = st.width;
+    $("rSpacing").value = st.spacing;
+    rDoubleSide = !!st.doubleSide;
+    $("rDouble").classList.toggle("active", rDoubleSide);
+    $("rDouble").setAttribute("aria-pressed", rDoubleSide ? "true" : "false");
+    rSlopeMode = st.slopeMode === "pct" ? "pct" : (st.slopeMode === "deg" ? "deg" : "ratio");
+    document.querySelectorAll("#rSlopeSeg .seg-btn").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.sm === rSlopeMode);
+    });
+    $("rSlope").value = st.slopeVal;
+    var v = parseFloat(st.slopeVal);
+    rPitch = Number.isFinite(v) && v > 0 ? slopeToPitch(v, rSlopeMode) : 0;
+    syncRiseField();
+    recalcRoof();
+  }
+
+  /* =========================================================
+     TAB 4: 계단
+     ========================================================= */
+  var stManual = null;
+
+  function stAutoSteps() {
+    var H = numVal($("stHeight"), NaN), d = numVal($("stDesired"), NaN);
+    if (!Number.isFinite(H) || H <= 0 || !Number.isFinite(d) || d <= 0) return NaN;
+    return Math.min(60, Math.max(2, Math.round(H / d)));
+  }
+  function currentSteps() {
+    return stManual !== null ? stManual : stAutoSteps();
+  }
+  function clearStairOutputs() {
+    $("stHeroSteps").innerHTML = "-";
+    $("stHeroRise").innerHTML = "-";
+    ["stMetTreads", "stMetRun", "stMetStringer", "stMetAngle", "stMetRule", "stMetArea"].forEach(function (id) { $(id).innerHTML = "-"; });
+    $("stairSvg").innerHTML = "";
+    $("stBadge").className = "hero-badge warn";
+    $("stBadgeText").textContent = "2R+T -";
+    $("stSteps").textContent = "-";
+    $("stAutoNote").textContent = "";
+    $("stTipWarn").hidden = true;
+  }
+  function drawStairs(steps, rise, tread, totalRun, H, angle, stringer) {
+    var x0 = 56, yBase = 166;
+    var availW = 176, availH = 118;
+    var s = Math.min(availW / Math.max(totalRun, 1), availH / Math.max(H, 1));
+    var w = totalRun * s, h = H * s;
+    var x1 = x0 + w, y1 = yBase - h;
+    var parts = [];
+
+    parts.push('<line x1="' + (x0 - 16) + '" y1="' + yBase + '" x2="' + (x0 + 4) + '" y2="' + yBase + '" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>');
+    parts.push('<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + (x1 + 18).toFixed(1) + '" y2="' + y1.toFixed(1) + '" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>');
+
+    var d = "M" + x0.toFixed(1) + "," + yBase.toFixed(1);
+    for (var i = 0; i < steps; i++) {
+      var xi = x0 + i * tread * s;
+      var yNext = yBase - (i + 1) * rise * s;
+      d += " L" + xi.toFixed(1) + "," + yNext.toFixed(1);
+      if (i < steps - 1) d += " L" + (xi + tread * s).toFixed(1) + "," + yNext.toFixed(1);
+    }
+    parts.push('<path d="' + d + '" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>');
+    parts.push('<line x1="' + x0 + '" y1="' + yBase + '" x2="' + x1.toFixed(1) + '" y2="' + y1.toFixed(1) + '" stroke="#93C5FD" stroke-width="2"/>');
+
+    /* height dimension (left) */
+    var dimX = x0 - 20;
+    parts.push('<line x1="' + dimX + '" y1="' + yBase + '" x2="' + dimX + '" y2="' + y1.toFixed(1) + '" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>');
+    [yBase, y1].forEach(function (y) {
+      parts.push('<line x1="' + (dimX - 4) + '" y1="' + y.toFixed(1) + '" x2="' + (dimX + 4) + '" y2="' + y.toFixed(1) + '" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>');
+    });
+    var midY = (yBase + y1) / 2;
+    parts.push('<text x="' + (dimX - 7) + '" y="' + (midY - 2).toFixed(1) + '" fill="rgba(255,255,255,0.8)" font-size="10" text-anchor="end" font-family="Pretendard, sans-serif">층고</text>');
+    parts.push('<text x="' + (dimX - 7) + '" y="' + (midY + 11).toFixed(1) + '" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="end" font-family="Pretendard, sans-serif">' + fmt(H, 0) + "</text>");
+
+    /* run dimension (bottom) */
+    var dimY = yBase + 12;
+    parts.push('<line x1="' + x0 + '" y1="' + dimY + '" x2="' + x1.toFixed(1) + '" y2="' + dimY + '" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>');
+    [x0, x1].forEach(function (x) {
+      parts.push('<line x1="' + x.toFixed(1) + '" y1="' + (dimY - 4) + '" x2="' + x.toFixed(1) + '" y2="' + (dimY + 4) + '" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>');
+    });
+    parts.push('<text x="' + ((x0 + x1) / 2).toFixed(1) + '" y="' + (dimY + 14) + '" fill="#FFFFFF" font-size="11" font-weight="700" text-anchor="middle" font-family="Pretendard, sans-serif">수평 ' + fmt(totalRun, 0) + "</text>");
+
+    /* angle arc + label */
+    var arcR = Math.min(26, w * 0.22);
+    var rad = angle * Math.PI / 180;
+    var ax = x0 + arcR * Math.cos(rad), ay = yBase - arcR * Math.sin(rad);
+    parts.push('<path d="M' + (x0 + arcR).toFixed(1) + "," + yBase + " A" + arcR.toFixed(1) + "," + arcR.toFixed(1) + " 0 0 0 " + ax.toFixed(1) + "," + ay.toFixed(1) + '" fill="none" stroke="#93C5FD" stroke-width="2"/>');
+    parts.push('<text x="' + (x0 + arcR + 4).toFixed(1) + '" y="' + (yBase - 5) + '" fill="#BFDBFE" font-size="11" font-weight="700" font-family="Pretendard, sans-serif">' + fmt(angle, 1) + "°</text>");
+
+    /* stringer label along the slope */
+    var mx = (x0 + x1) / 2, my = (yBase + y1) / 2;
+    parts.push('<text x="0" y="0" transform="translate(' + mx.toFixed(1) + "," + my.toFixed(1) + ") rotate(" + (-angle).toFixed(2) + ')" dy="20" fill="#FDE68A" font-size="11" font-weight="700" text-anchor="middle" font-family="Pretendard, sans-serif">스트링거 ' + fmt(stringer, 0) + "</text>");
+
+    $("stairSvg").innerHTML = parts.join("");
+  }
+
+  function recalcStairs() {
+    var H = numVal($("stHeight"), NaN);
+    var tread = numVal($("stTread"), NaN);
+    var width = numVal($("stWidth"), NaN);
+    var steps = currentSteps();
+    var err = $("stHeroErr");
+    var auto = stAutoSteps();
+    if (!Number.isFinite(H) || H <= 0 || !Number.isFinite(tread) || tread <= 0 || !Number.isFinite(steps) || steps < 2) {
+      showErr(err, "총 층고와 디딤판 너비를 0보다 크게 입력해 주세요.");
+      clearStairOutputs();
+      $("stAuto").hidden = stManual === null;
+      return;
+    }
+    hideErr(err);
+    var rise = H / steps;
+    var treads = steps - 1;
+    var totalRun = treads * tread;
+    var stringer = Math.sqrt(totalRun * totalRun + H * H);
+    var angle = Math.atan2(H, totalRun) * 180 / Math.PI;
+    var rule = 2 * rise + tread;
+    var badge = "적정", cls = "ok";
+    if (rule < 600) { badge = "완만"; cls = "warn"; }
+    else if (rule > 640) { badge = "높음"; cls = "bad"; }
+    $("stBadge").className = "hero-badge " + cls;
+    $("stBadgeText").textContent = "2R+T " + fmt(rule, 0) + "mm · " + badge;
+
+    $("stHeroSteps").innerHTML = steps + '<span class="unit">단</span>';
+    $("stHeroRise").innerHTML = fmtFixed(rise, 1) + '<span class="unit">mm</span>';
+    $("stSteps").textContent = steps;
+    $("stAutoNote").textContent = stManual === null
+      ? "자동 권장 " + auto + "단"
+      : "직접 조정 · 자동 권장 " + auto + "단";
+    $("stAuto").hidden = stManual === null;
+
+    $("stMetTreads").innerHTML = treads + '<span class="u">개</span>';
+    $("stMetRun").innerHTML = fmt(totalRun, 0) + '<span class="u">mm</span>';
+    $("stMetStringer").innerHTML = fmt(stringer, 1) + '<span class="u">mm</span>';
+    $("stMetAngle").innerHTML = fmt(angle, 1) + '<span class="u">°</span>';
+    $("stMetRule").innerHTML = fmt(rule, 0) + '<span class="u">mm</span>';
+    if (Number.isFinite(width) && width > 0) {
+      var area = totalRun * width / 1e6;
+      $("stMetArea").innerHTML = fmt(area, 2) + '<span class="u">㎡</span>';
+    } else {
+      $("stMetArea").innerHTML = "-";
+    }
+    drawStairs(steps, rise, tread, totalRun, H, angle, stringer);
+
+    var warn = [];
+    if (rise > 180) warn.push("챌판 " + fmtFixed(rise, 1) + "mm가 180mm를 넘습니다 — 단수를 1단 늘려 보세요.");
+    if (tread < 250) warn.push("디딤판 " + fmt(tread, 0) + "mm는 250mm보다 좁습니다.");
+    $("stTipWarn").textContent = warn.join(" ");
+    $("stTipWarn").hidden = warn.length === 0;
+  }
+
+  $("stHeight").addEventListener("input", function () { stManual = null; recalcStairs(); });
+  $("stDesired").addEventListener("input", function () { stManual = null; recalcStairs(); });
+  $("stTread").addEventListener("input", recalcStairs);
+  $("stWidth").addEventListener("input", recalcStairs);
+  $("stMinus").addEventListener("click", function () {
+    var cur = currentSteps();
+    if (!Number.isFinite(cur)) return;
+    stManual = Math.max(2, cur - 1);
+    recalcStairs();
+  });
+  $("stPlus").addEventListener("click", function () {
+    var cur = currentSteps();
+    if (!Number.isFinite(cur)) return;
+    stManual = Math.min(60, cur + 1);
+    recalcStairs();
+  });
+  $("stAuto").addEventListener("click", function () {
+    stManual = null;
+    recalcStairs();
+  });
+
+  function collectStairs() {
+    return {
+      height: $("stHeight").value,
+      desired: $("stDesired").value,
+      tread: $("stTread").value,
+      width: $("stWidth").value,
+      manual: stManual
+    };
+  }
+  function applyStairs(st) {
+    if (!st) return;
+    $("stHeight").value = st.height;
+    $("stDesired").value = st.desired;
+    $("stTread").value = st.tread;
+    $("stWidth").value = st.width;
+    stManual = (typeof st.manual === "number" && Number.isFinite(st.manual)) ? st.manual : null;
+    recalcStairs();
+  }
+
+  /* =========================================================
+     History (localStorage, one key per record)
+     ========================================================= */
+  var TAB_NAMES = { unit: "단위·계산", material: "자재 물량", roof: "지붕·서까래", stairs: "계단" };
+  function timeText(ts) {
+    var d = new Date(ts);
+    return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+  function loadHistory() {
+    var items = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(STORE_PREFIX) === 0) {
+          try {
+            var o = JSON.parse(localStorage.getItem(k));
+            if (o && typeof o.ts === "number") items.push(Object.assign({ key: k }, o));
+          } catch (e) {}
+        }
+      }
+    } catch (e) {}
+    items.sort(function (a, b) { return b.ts - a.ts; });
+    return items;
+  }
+  function addRecord(tab, title, summary, state) {
+    var id = Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+    var entry = { ts: Date.now(), tab: tab, title: title, summary: summary, state: state };
+    try {
+      localStorage.setItem(STORE_PREFIX + id, JSON.stringify(entry));
+      renderHistory();
+      toast("기록에 저장했어요");
+    } catch (e) {
+      toast("저장에 실패했어요");
+    }
+  }
+  function renderHistory() {
+    var items = loadHistory();
+    var list = $("histList");
+    $("histCount").textContent = items.length ? String(items.length) : "";
+    $("clearAllBtn").hidden = items.length === 0;
+    $("clearAllBtn").classList.remove("confirm");
+    $("clearAllBtn").textContent = "비우기";
+    if (!items.length) {
+      list.innerHTML = '<div class="hist-empty">탭마다 맨 아래 "기록 저장"을 누르면<br>여기에 남아 다시 불러올 수 있어요.</div>';
+      return;
+    }
+    list.innerHTML = items.slice(0, 50).map(function (it) {
+      return '<div class="hist-row" data-key="' + escHtml(it.key) + '">' +
+        '<div class="hist-body">' +
+          '<div class="hist-title">' + escHtml(it.title || "") + "</div>" +
+          '<div class="hist-meta">' + escHtml(TAB_NAMES[it.tab] || "") + " · " + escHtml(it.summary || "") + " · " + timeText(it.ts) + "</div>" +
+        "</div>" +
+        '<button class="icon-btn del-btn" type="button" data-del="' + escHtml(it.key) + '" aria-label="삭제">' +
+          '<svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>' +
+        "</button>" +
+      "</div>";
+    }).join("");
+
+    list.querySelectorAll(".hist-row").forEach(function (row) {
+      row.addEventListener("click", function (e) {
+        if (e.target.closest(".del-btn")) return;
+        var item = items.find(function (x) { return x.key === row.dataset.key; });
+        if (!item) return;
+        if (item.tab === "unit") { showTab("unit"); applyUnit(item.state); }
+        else if (item.tab === "material") { showTab("material"); applyMaterial(item.state); }
+        else if (item.tab === "roof") { showTab("roof"); applyRoof(item.state); }
+        else if (item.tab === "stairs") { showTab("stairs"); applyStairs(item.state); }
+        toast("불러왔어요");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+    list.querySelectorAll(".del-btn").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        try { localStorage.removeItem(btn.dataset.del); } catch (err) {}
+        renderHistory();
+      });
+    });
+  }
+
+  var clearArmTimer = null;
+  $("clearAllBtn").addEventListener("click", function () {
+    var btn = $("clearAllBtn");
+    if (!btn.classList.contains("confirm")) {
+      btn.classList.add("confirm");
+      btn.textContent = "정말 삭제?";
+      clearTimeout(clearArmTimer);
+      clearArmTimer = setTimeout(function () {
+        btn.classList.remove("confirm");
+        btn.textContent = "비우기";
+      }, 3000);
+      return;
+    }
+    try {
+      var keys = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(STORE_PREFIX) === 0) keys.push(k);
+      }
+      keys.forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) {}
+    btn.classList.remove("confirm");
+    btn.textContent = "비우기";
+    renderHistory();
+    toast("기록을 비웠어요");
+  });
+
+  /* ---------- save handlers ---------- */
+  function saveUnit() {
+    var mm = numVal(uMM, NaN);
+    var title = Number.isFinite(mm) ? fmt(mm, 1) + " mm = " + ftInText(mm) : "단위 계산";
+    var pair = readAddPair();
+    var sumTxt = addMode === "ftin" ? ftInText(pair[0] + pair[1]) : fmt(pair[0] + pair[1], 1) + " mm";
+    var summary = "자·치·푼 " + (jJa.value || 0) + "자 " + (jChi.value || 0) + "치 " + (jPun.value || 0) + "푼 · 합계 " + sumTxt;
+    addRecord("unit", title, summary, collectUnit());
+  }
+  function saveMaterial() {
+    var area = getAreaM2();
+    var sheet = getSheet();
+    var sheetArea = sheet.w * sheet.h / 1e6;
+    var loss = Math.max(0, numVal($("aLoss"), 0));
+    var title = "자재 계산";
+    var summary = "";
+    if (Number.isFinite(area) && area > 0 && sheetArea > 0) {
+      var finalSheets = Math.ceil((area * (1 + loss / 100)) / sheetArea);
+      var baseSheets = Math.ceil(area / sheetArea);
+      var sheetName = aSheetKey === "custom" ? "직접 " + fmt(sheet.w, 0) + "×" + fmt(sheet.h, 0) : SHEET_SHORT[aSheetKey];
+      title = fmtFixed(area, 2) + "㎡ → " + sheetName + " " + finalSheets + "장";
+      summary = "로스 " + fmt(loss, 0) + "% (로스 전 " + baseSheets + "장)";
+    }
+    var studs = $("sStuds").textContent;
+    if (studs && studs !== "-") summary += " · 스터드 " + studs;
+    var jae = $("lJae").textContent;
+    if (jae && jae !== "-") summary += " · " + jae;
+    addRecord("material", title, summary, collectMaterial());
+  }
+  function saveRoof() {
+    var run = numVal($("rRun"), NaN);
+    var over = Math.max(0, numVal($("rOverhang"), 0));
+    var title = "지붕 계산";
+    var summary = "";
+    if (Number.isFinite(run) && run > 0 && rPitch > 0 && rPitch < 5.67) {
+      var deg = Math.atan(rPitch) * 180 / Math.PI;
+      var rise = run * rPitch;
+      var totalRun = run + over;
+      var totalRafter = Math.sqrt(totalRun * totalRun + (totalRun * rPitch) * (totalRun * rPitch));
+      title = "Run " + fmt(run, 0) + " · " + fmt(rPitch * 12, 2) + ":12 → " + fmt(totalRafter, 0) + "mm";
+      summary = "용마루 " + fmt(rise, 1) + "mm · " + fmt(deg, 1) + "° · 서까래 " + $("rCount").textContent + (rDoubleSide ? " (양면)" : " (한면)");
+    }
+    addRecord("roof", title, summary, collectRoof());
+  }
+  function saveStairs() {
+    var H = numVal($("stHeight"), NaN);
+    var tread = numVal($("stTread"), NaN);
+    var steps = currentSteps();
+    var title = "계단 계산";
+    var summary = "";
+    if (Number.isFinite(H) && H > 0 && Number.isFinite(tread) && tread > 0 && Number.isFinite(steps) && steps >= 2) {
+      var rise = H / steps;
+      var rule = 2 * rise + tread;
+      var run = (steps - 1) * tread;
+      var stringer = Math.sqrt(run * run + H * H);
+      var badge = rule < 600 ? "완만" : (rule > 640 ? "높음" : "적정");
+      title = fmt(H, 0) + "mm → " + steps + "단 · 챌판 " + fmtFixed(rise, 1) + "mm";
+      summary = "2R+T " + fmt(rule, 0) + "mm (" + badge + ") · 수평 " + fmt(run, 0) + "mm · 스트링거 " + fmt(stringer, 0) + "mm";
+    }
+    addRecord("stairs", title, summary, collectStairs());
+  }
+  document.querySelectorAll("[data-save]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var tab = btn.dataset.save;
+      if (tab === "unit") saveUnit();
+      else if (tab === "material") saveMaterial();
+      else if (tab === "roof") saveRoof();
+      else if (tab === "stairs") saveStairs();
+    });
+  });
+
+  /* ---------- init ---------- */
+  buildFracOptions(uFrac);
+  buildFracOptions(aFrac);
+  buildFracOptions(bFrac);
+  aFrac.value = "0";
+  bFrac.value = "0";
+
+  onMMInput();
+  jcpFromFields();
+  recalcAdd();
+
+  syncAreaUI();
+  syncLumberUI();
+  recalcArea();
+  recalcStuds();
+  recalcLumber();
+
+  syncSlopeField();
+  syncRiseField();
+  recalcRoof();
+
+  recalcStairs();
+
+  renderHistory();
+
+  try {
+    var savedTab = sessionStorage.getItem(TAB_KEY);
+    if (savedTab && TAB_NAMES[savedTab]) activeTab = savedTab;
+  } catch (e) {}
+  showTab(activeTab);
+})();
+</script>
+<!-- PWA: Service Worker 등록 (HTTPS 또는 localhost에서만 동작) -->
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (err) {
+      console.warn('[통합 목조 계산기] Service Worker 등록 실패:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
