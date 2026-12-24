@@ -1,6 +1,6 @@
 /* 통합 목조 계산기 - Service Worker (오프라인 지원) */
 var CACHE_PREFIX = 'woodwork-calc-';
-var CACHE_NAME = 'woodwork-calc-v1';
+var CACHE_NAME = 'woodwork-calc-v2';
 var PRECACHE_URLS = [
   './',
   './index.html',
