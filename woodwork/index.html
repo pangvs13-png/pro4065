@@ -340,6 +340,38 @@
   .chip.active { background: var(--key); color: var(--on-key); }
   .toggle-chip { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; }
 
+  /* Stair cutting (마감재·커팅 도면) */
+  .st-subhead {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 4px;
+    padding-top: 14px;
+    border-top: 1px solid var(--fill-strong);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .st-subhead span { font-size: 12px; font-weight: 500; color: var(--quiet); }
+  .chips.st-chips { gap: 5px; }
+  .chips.st-chips .chip { padding: 0 10px; min-width: 42px; }
+  .cut-box { background: #14181F linear-gradient(135deg, #1B2534 0%, #14181F 58%, #0E1116 100%); border-radius: 16px; padding: 8px 6px 6px; }
+  .cut-box svg { width: 100%; height: auto; display: block; max-width: 560px; margin: 0 auto; }
+  .pill-badge { display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 999px; background: var(--fill); color: var(--text); line-height: 1.35; }
+  .pill-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+  .pill-badge.warn { color: var(--amber); }
+  .pill-badge.warn .dot { background: var(--amber); }
+  .pill-badge.bad { color: var(--red); }
+  .pill-badge.bad .dot { background: var(--red); }
+  .cut-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .cut-tiles .tile-v { font-size: 19px; }
+  .cut-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 11px; }
+  .cut-steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: var(--text); }
+  .cut-steps .num { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: var(--key); color: var(--on-key); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .cut-steps .txt { min-width: 0; }
+  .cut-steps .sub { display: block; color: var(--quiet); font-size: 13px; margin-top: 2px; }
+
   /* Tiles */
   .tiles { display: grid; gap: 10px; }
   .tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1252,8 +1284,99 @@
               <button class="btn-sub" id="stAuto" type="button" hidden>자동</button>
             </div>
           </div>
+          <div class="st-subhead">마감재 두께 · 스트링거 규격 <span>자동 반영</span></div>
+          <div class="fields two">
+            <div class="field">
+              <label for="stTreadThk">디딤판 마감재 두께</label>
+              <div class="input-wrap">
+                <input id="stTreadThk" type="number" inputmode="decimal" step="any" min="0" value="0">
+                <span class="input-unit">mm</span>
+              </div>
+              <div class="chips st-chips" id="stTreadChips">
+                <button class="chip active" type="button" data-v="0">0</button>
+                <button class="chip" type="button" data-v="18">18</button>
+                <button class="chip" type="button" data-v="28">28</button>
+                <button class="chip" type="button" data-v="30">30</button>
+                <button class="chip" type="button" data-v="38">38</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="stRiserThk">챌판 마감재 두께</label>
+              <div class="input-wrap">
+                <input id="stRiserThk" type="number" inputmode="decimal" step="any" min="0" value="0">
+                <span class="input-unit">mm</span>
+              </div>
+              <div class="chips st-chips" id="stRiserChips">
+                <button class="chip active" type="button" data-v="0">0</button>
+                <button class="chip" type="button" data-v="12">12</button>
+                <button class="chip" type="button" data-v="15">15</button>
+                <button class="chip" type="button" data-v="18">18</button>
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="stStockSel">스트링거 목재 규격 (폭)</label>
+            <select class="sel" id="stStockSel">
+              <option value="2x10">2×10 — 235mm</option>
+              <option value="2x12" selected>2×12 — 286mm</option>
+              <option value="2x14">2×14 — 336mm</option>
+              <option value="3x12">3×12 — 286mm (두꺼운 판)</option>
+              <option value="custom">직접 입력</option>
+            </select>
+          </div>
+          <div class="field" id="stStockCustom" hidden>
+            <label for="stStockW">직접 입력 목재 폭 <span class="lbl-u">남은 살 계산용</span></label>
+            <div class="input-wrap">
+              <input id="stStockW" type="number" inputmode="decimal" step="any" min="0" value="286">
+              <span class="input-unit">mm</span>
+            </div>
+          </div>
+          <p class="tip" id="stFloorTip">총 층고는 아래·위 <b>마감된 바닥면 사이</b> 높이로 입력하세요. 디딤판 두께는 1단 컷에서 자동으로 빼고, 챌판 두께는 상단 기준선 보정으로 안내합니다.</p>
           <p class="tip" id="stTip">국내 계단 기준 참고: 챌판 180mm 이하, 디딤판 260mm 이상 · 2R+T가 600~640mm일 때 가장 편안합니다.</p>
           <p class="tip tip-warn" id="stTipWarn" hidden></p>
+        </div>
+
+        <div class="card" id="stCutCard">
+          <h2 class="card-title">스트링거 커팅 도면</h2>
+          <div class="cut-box">
+            <svg id="stairCutSvg" viewBox="0 0 360 290" role="img" aria-label="스트링거 톱질 커팅 도면"></svg>
+          </div>
+          <div class="pill-badge ok" id="stThroatBadge"><span class="dot"></span><span id="stThroatBadgeText">목두께 134.6mm · 안전</span></div>
+          <div class="cut-tiles">
+            <div class="tile">
+              <div class="tile-k">1단 컷 (하단 드롭)</div>
+              <div class="tile-v" id="stCutDrop">152<span class="u">mm</span></div>
+              <div class="tile-s" id="stCutDropSub">R 180 − 디딤판 두께 28</div>
+            </div>
+            <div class="tile">
+              <div class="tile-k">남은 살 (목두께)</div>
+              <div class="tile-v" id="stCutThroat">134.6<span class="u">mm</span></div>
+              <div class="tile-s" id="stCutThroatSub">2×12 286 − 노치 151.4</div>
+            </div>
+            <div class="tile">
+              <div class="tile-k">삼각자 (수직 R × 수평 T)</div>
+              <div class="tile-v" id="stCutSquare">180 × 280</div>
+              <div class="tile-s" id="stCutAngles">수평컷 36.8° · 수직컷 53.2°</div>
+            </div>
+            <div class="tile">
+              <div class="tile-k">추천 원목 길이</div>
+              <div class="tile-v" id="stCutLumber">4,800<span class="u">mm 초과</span></div>
+              <div class="tile-s" id="stCutLumberSub">필요 4,830mm · 스트링거 4,680 + 여유 150</div>
+            </div>
+          </div>
+          <p class="tip tip-warn" id="stCutWarn" hidden></p>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">커팅 순서</h2>
+          <ol class="cut-steps">
+            <li><span class="num">1</span><span class="txt"><b>원목 규격·길이 확인</b><span class="sub" id="stStep1"></span></span></li>
+            <li><span class="num">2</span><span class="txt"><b>삼각자 세팅 · 노치 마킹</b><span class="sub" id="stStep2"></span></span></li>
+            <li><span class="num">3</span><span class="txt"><b>하단 드롭 커팅 (맨 아래 1단)</b><span class="sub" id="stStep3"></span></span></li>
+            <li><span class="num">4</span><span class="txt"><b>상단 수직(plumb) 커팅</b><span class="sub" id="stStep4"></span></span></li>
+            <li><span class="num">5</span><span class="txt"><b>노치 절단 · 모서리 마무리</b><span class="sub" id="stStep5"></span></span></li>
+          </ol>
+          <p class="tip" id="stCutRiserNote" hidden></p>
         </div>
 
         <div class="save-bar">
@@ -2515,6 +2638,13 @@
     $("stHeroRise").innerHTML = "-";
     ["stMetTreads", "stMetRun", "stMetStringer", "stMetAngle", "stMetRule", "stMetArea"].forEach(function (id) { $(id).innerHTML = "-"; });
     $("stairSvg").innerHTML = "";
+    $("stairCutSvg").innerHTML = "";
+    ["stCutDrop", "stCutThroat", "stCutSquare", "stCutLumber"].forEach(function (id) { $(id).innerHTML = "-"; });
+    ["stCutDropSub", "stCutThroatSub", "stCutAngles", "stCutLumberSub", "stStep1", "stStep2", "stStep3", "stStep4", "stStep5"].forEach(function (id) { $(id).textContent = ""; });
+    $("stThroatBadge").className = "pill-badge";
+    $("stThroatBadgeText").textContent = "목두께 -";
+    $("stCutWarn").hidden = true;
+    $("stCutRiserNote").hidden = true;
     $("stBadge").className = "hero-badge warn";
     $("stBadgeText").textContent = "2R+T -";
     $("stSteps").textContent = "-";
@@ -2619,6 +2749,136 @@
     el.innerHTML = p.join("");
   }
 
+  /* ---------- TAB 4 도면: 스트링거 톱질 커팅 도면 (고대비) ---------- */
+  var STOCK_PRESETS = {
+    "2x10": { label: "2×10", w: 235 },
+    "2x12": { label: "2×12", w: 286 },
+    "2x14": { label: "2×14", w: 336 },
+    "3x12": { label: "3×12", w: 286 }
+  };
+  function currentStockLabel() {
+    var v = $("stStockSel").value;
+    if (v !== "custom" && STOCK_PRESETS[v]) return STOCK_PRESETS[v].label;
+    return "직접";
+  }
+  function syncStockSelect(prefer) {
+    var w = numVal($("stStockW"), NaN);
+    var sel = $("stStockSel");
+    var cur = (prefer && STOCK_PRESETS[prefer]) ? prefer : sel.value;
+    if (cur !== "custom" && STOCK_PRESETS[cur] && Math.abs(STOCK_PRESETS[cur].w - w) < 0.01) {
+      sel.value = cur;
+      $("stStockCustom").hidden = true;
+      return;
+    }
+    var found = "";
+    Object.keys(STOCK_PRESETS).forEach(function (k) {
+      if (!found && Math.abs(STOCK_PRESETS[k].w - w) < 0.01) found = k;
+    });
+    if (found) { sel.value = found; $("stStockCustom").hidden = true; }
+    else { sel.value = "custom"; $("stStockCustom").hidden = false; }
+  }
+
+  function drawStairCut(c) {
+    var el = $("stairCutSvg");
+    if (!el) return;
+    var p = [];
+    var r = 32, t = 48;
+    var hyp = Math.sqrt(r * r + t * t);
+    var cosT = t / hyp, sinT = r / hyp, tanT = r / t;
+    var tDraw = Math.max(0, Math.min(r * 0.4, r * c.treadThk / c.rise));
+    var rDraw = Math.max(2, Math.min(r, r * Math.max(c.bottomRiserCut, 0) / c.rise));
+    var notchDraw = (r * t) / hyp;
+    var wd = Math.max(notchDraw + 3, Math.min(56, c.stockW * r / c.rise));
+    var footLen = Math.max(0, (wd / cosT - rDraw) * (t / r));
+    var x0 = 36, yF = 200, x1 = x0 + 3 * t;
+    var P1y = yF - rDraw, P3y = P1y - r, P5y = P3y - r, P7y = yF - 4 * r;
+    var botY1 = P7y + tDraw + wd / cosT;
+    var xFoot = Math.min(x1 - 8, x0 + footLen);
+    var seats = [P1y, P3y, P5y];
+    var k, sy, fx, xr, topY, botY;
+
+    /* ===== 마감재: 디딤판 (핑크 반투명 점선) ===== */
+    if (c.treadThk > 0) {
+      for (k = 0; k < 3; k++) {
+        sy = seats[k]; fx = x0 + k * t;
+        p.push('<rect x="' + (fx - 3).toFixed(1) + '" y="' + (sy - tDraw).toFixed(1) + '" width="' + (t + 3) + '" height="' + tDraw.toFixed(1) + '" rx="1" fill="rgba(244,114,182,0.30)" stroke="#F472B6" stroke-width="1.4" stroke-dasharray="4 2"/>');
+      }
+    }
+    /* ===== 마감재: 챌판 ===== */
+    if (c.riserThk > 0) {
+      var rth = Math.max(2.5, Math.min(6, c.riserThk * r / c.rise));
+      for (k = 0; k < 4; k++) {
+        xr = x0 + k * t;
+        topY = k === 0 ? seats[0] : (k === 3 ? P7y : seats[k]);
+        botY = k === 0 ? yF : seats[k - 1] - tDraw;
+        p.push('<rect x="' + (xr - rth).toFixed(1) + '" y="' + topY.toFixed(1) + '" width="' + rth.toFixed(1) + '" height="' + (botY - topY).toFixed(1) + '" rx="0.8" fill="rgba(244,114,182,0.30)" stroke="#F472B6" stroke-width="1.4" stroke-dasharray="4 2"/>');
+      }
+    }
+    /* ===== 스트링거 원판 (톱니 노치) ===== */
+    p.push(polySvg([
+      [x0, yF], [x0, P1y], [x0 + t, P1y], [x0 + t, P3y], [x0 + 2 * t, P3y], [x0 + 2 * t, P5y], [x1, P5y], [x1, botY1], [xFoot, yF]
+    ], "#C08552", "#FDE6CF", 2.4));
+    /* 상단 수직(plumb) 커팅선 */
+    p.push('<line x1="' + x1 + '" y1="' + P5y.toFixed(1) + '" x2="' + x1 + '" y2="' + botY1.toFixed(1) + '" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>');
+    /* 상단 수직컷 각도 아크 */
+    var arcR = 16;
+    p.push(extSvg(x1, botY1, x1 + 26 * cosT, botY1 - 26 * sinT));
+    p.push('<path d="M' + x1 + ',' + (botY1 - arcR).toFixed(1) + ' A' + arcR + ',' + arcR + ' 0 0 1 ' + (x1 + arcR * cosT).toFixed(1) + ',' + (botY1 - arcR * sinT).toFixed(1) + '" fill="none" stroke="#FDE047" stroke-width="2"/>');
+    p.push('<line x1="' + (x1 + arcR * cosT + 4).toFixed(1) + '" y1="' + (botY1 - arcR * sinT - 6).toFixed(1) + '" x2="236" y2="58" stroke="#FDE047" stroke-width="1.3" stroke-dasharray="3 3"/>');
+    p.push(pillSvg(354, 46, "상단 수직컷 " + fmt(c.plumbAngle, 1) + "°", 12.5, DIMC.yel, DIMC.yelT, "end"));
+
+    /* ===== T (디딤판 수평) 치수 ===== */
+    p.push(extSvg(x0 + t, P3y, x0 + t, P3y - 22));
+    p.push(extSvg(x0 + 2 * t, P3y, x0 + 2 * t, P3y - 22));
+    p.push(arrowSvg(x0 + t, P3y - 16, x0 + 2 * t, P3y - 16, DIMC.sky, 2.4, 6.5, true));
+    p.push(pillSvg(x0 + 2 * t - 4, P3y - 40, "T " + fmt(c.tread, 0), 13, DIMC.sky, DIMC.skyT, "end"));
+
+    /* ===== R (챌판 높이) 치수 ===== */
+    p.push(extSvg(x0 + 2 * t, P3y, 238, P3y));
+    p.push(extSvg(x0 + 2 * t, P5y, 238, P5y));
+    p.push(arrowSvg(228, P3y, 228, P5y, DIMC.org, 2.4, 6.5, true));
+    p.push(pillSvg(236, (P3y + P5y) / 2, "R " + fmt(c.rise, 1), 13, DIMC.org, DIMC.orgT, "start"));
+
+    /* ===== 남은 살 (목두께) ===== */
+    var nx = x0 + 2 * t;
+    var dd = ((nx - x1) * sinT) + ((P3y - botY1) * cosT);
+    var dist = -dd;
+    if (dist > 4) {
+      var fx2 = nx + dist * sinT, fy2 = P3y + dist * cosT;
+      var throatCol = c.throat < 90 ? "#F87171" : (c.throat < 115 ? "#FBBF24" : "#4ADE80");
+      p.push(arrowSvg(nx, P3y, fx2, fy2, throatCol, 2.6, 6.5, true));
+      p.push('<line x1="' + ((nx + fx2) / 2).toFixed(1) + '" y1="' + ((P3y + fy2) / 2).toFixed(1) + '" x2="224" y2="166" stroke="' + throatCol + '" stroke-width="1.4" stroke-dasharray="3 3"/>');
+      p.push(pillSvg(228, 166, "목두께 " + fmt(c.throat, 1), 13, throatCol, "#FFFFFF", "start"));
+    }
+
+    /* ===== 1단 드롭 커팅 (하단 1단 컷) ===== */
+    p.push('<line x1="' + x0 + '" y1="' + P1y.toFixed(1) + '" x2="' + x0 + '" y2="' + yF + '" stroke="#F87171" stroke-width="4.6" stroke-linecap="round"/>');
+    p.push(arrowSvg(x0 - 12, P1y, x0 - 12, yF, "#F87171", 2.4, 6, true));
+    p.push(extSvg(x0 - 4, P1y, x0 - 14, P1y));
+    p.push(extSvg(x0 - 4, yF, x0 - 14, yF));
+    p.push(pillSvg(66, 230, "1단 컷 " + fmt(c.bottomRiserCut, 0) + "mm", 13, "#F87171", "#FECACA", "middle"));
+    if (c.bottomRiserCut > 0) {
+      p.push(pillSvg(126, 230, "= R " + fmt(c.rise, 1) + " − 두께 " + fmt(c.treadThk, 0), 11.5, "rgba(255,255,255,0.4)", "#E5E7EB", "start"));
+    } else {
+      p.push(pillSvg(126, 230, "두께가 R보다 큼!", 11.5, "#F87171", "#FECACA", "start"));
+    }
+
+    /* ===== 헤더 배지 ===== */
+    p.push(pillSvg(8, 17, "스트링거 톱질 도면", 13, "rgba(255,255,255,0.5)", "#E5E7EB", "start"));
+    p.push(pillSvg(354, 17, "총 " + c.steps + "단 · 경사 " + fmt(c.angle, 1) + "°", 13.5, DIMC.yel, DIMC.yelT, "end"));
+    var finTxt;
+    if (c.treadThk > 0 && c.riserThk > 0) finTxt = "디딤판 " + fmt(c.treadThk, 0) + " · 챌판 " + fmt(c.riserThk, 0) + "mm";
+    else if (c.treadThk > 0) finTxt = "디딤판 " + fmt(c.treadThk, 0) + "mm";
+    else if (c.riserThk > 0) finTxt = "챌판 " + fmt(c.riserThk, 0) + "mm";
+    else finTxt = "마감재 없음 (두께 0)";
+    var hasFin = c.treadThk > 0 || c.riserThk > 0;
+    p.push(pillSvg(8, 46, finTxt, 12.5, hasFin ? DIMC.pnk : "rgba(255,255,255,0.35)", hasFin ? DIMC.pnkT : "#9CA3AF", "start"));
+
+    /* ===== 범례 ===== */
+    p.push(legendSvg([[DIMC.org, "R 챌판"], [DIMC.sky, "T 디딤판"], ["#4ADE80", "목두께"], [DIMC.pnk, "마감재"], ["#F87171", "1단 컷"]], 268, 11.5));
+    el.innerHTML = p.join("");
+  }
+
   function recalcStairs() {
     var H = numVal($("stHeight"), NaN);
     var tread = numVal($("stTread"), NaN);
@@ -2666,6 +2926,64 @@
     }
     drawStairs(steps, rise, tread, totalRun, H, angle, stringer);
 
+    /* ---------- 마감재 두께 · 스트링거 커팅 계산 ---------- */
+    var treadThk = numVal($("stTreadThk"), 0), riserThk = numVal($("stRiserThk"), 0), stockW = numVal($("stStockW"), 286);
+    if (!(treadThk >= 0)) treadThk = 0;
+    if (!(riserThk >= 0)) riserThk = 0;
+    if (!(stockW > 0)) stockW = 286;
+    var bottomCut = rise - treadThk;
+    var notchDepth = (rise * tread) / Math.sqrt(rise * rise + tread * tread);
+    var throat = stockW - notchDepth;
+    var plumbAngle = 90 - angle;
+    var CUT_MARGIN = 150;
+    var needLen = stringer + CUT_MARGIN;
+    var STOCK_LENS = [2400, 3000, 3600, 4200, 4800];
+    var recLen = null;
+    for (var li = 0; li < STOCK_LENS.length; li++) { if (STOCK_LENS[li] >= needLen) { recLen = STOCK_LENS[li]; break; } }
+    var stockLabel = currentStockLabel();
+
+    document.querySelectorAll("#stTreadChips .chip").forEach(function (c2) { c2.classList.toggle("active", parseFloat(c2.dataset.v) === treadThk); });
+    document.querySelectorAll("#stRiserChips .chip").forEach(function (c2) { c2.classList.toggle("active", parseFloat(c2.dataset.v) === riserThk); });
+
+    var throatCls = throat < 90 ? "bad" : (throat < 115 ? "warn" : "ok");
+    var throatWord = throat < 90 ? "부족" : (throat < 115 ? "보통" : "안전");
+    $("stThroatBadge").className = "pill-badge " + throatCls;
+    $("stThroatBadgeText").textContent = "목두께 " + fmt(throat, 1) + "mm · " + throatWord + (throat < 90 ? " — 2×12 이상 또는 더 큰 규격 권장" : "");
+
+    $("stCutDrop").innerHTML = fmt(bottomCut, 0) + '<span class="u">mm</span>';
+    $("stCutDropSub").textContent = "R " + fmt(rise, 1) + " − 디딤판 두께 " + fmt(treadThk, 0);
+    $("stCutThroat").innerHTML = fmt(throat, 1) + '<span class="u">mm</span>';
+    $("stCutThroatSub").textContent = stockLabel + " " + fmt(stockW, 0) + " − 노치 " + fmt(notchDepth, 1);
+    $("stCutSquare").innerHTML = fmt(rise, 1) + " × " + fmt(tread, 0);
+    $("stCutAngles").textContent = "수평컷 " + fmt(angle, 1) + "° · 수직컷 " + fmt(plumbAngle, 1) + "°";
+    if (recLen) {
+      $("stCutLumber").innerHTML = fmt(recLen, 0) + '<span class="u">mm</span>';
+      $("stCutLumberSub").textContent = "필요 " + fmt(needLen, 0) + "mm (스트링거 " + fmt(stringer, 0) + " + 여유 " + CUT_MARGIN + ")";
+    } else {
+      $("stCutLumber").innerHTML = "4,800<span class=\"u\">초과</span>";
+      $("stCutLumberSub").textContent = "필요 " + fmt(needLen, 0) + "mm — " + fmt(Math.max(0, needLen - 4800), 0) + "mm 부족 · 원목 2본 이음";
+    }
+    $("stStep1").textContent = stockLabel + " (" + fmt(stockW, 0) + "mm) · " + (recLen ? "원목 " + fmt(recLen, 0) + "mm" : "원목 4,800mm 초과(필요 " + fmt(needLen, 0) + "mm → 2본 이음)") + " · 스트링거 대각 " + fmt(stringer, 0) + "mm + 여유 " + CUT_MARGIN + "mm";
+    $("stStep2").textContent = "삼각자 수직 R " + fmt(rise, 1) + " · 수평 T " + fmt(tread, 0) + "mm에 고정 → 첫 노치부터 " + steps + "단 마킹 (디딤판 " + treads + "개)";
+    $("stStep3").textContent = "맨 아래 바닥선을 R − 디딤판 두께 = " + fmt(rise, 1) + " − " + fmt(treadThk, 0) + " = " + fmt(bottomCut, 0) + "mm로 줄여 직선 절단";
+    if (riserThk > 0) {
+      $("stStep4").textContent = "상단 수직(plumb) 절단: 90° − " + fmt(angle, 1) + "° = " + fmt(plumbAngle, 1) + "°. 챌판 " + fmt(riserThk, 0) + "mm 선부착 → 상단 림조이스트 기준 안쪽 " + fmt(riserThk, 0) + "mm, 수평 " + fmt(totalRun, 0) + " → " + fmt(totalRun - riserThk, 0) + "mm";
+      $("stCutRiserNote").textContent = "챌판 " + fmt(riserThk, 0) + "mm 보정: 챌판을 먼저 붙이면 상단 림조이스트(2층 바닥 끝)와 첫 단 디딤판 수평 기준에서 " + fmt(riserThk, 0) + "mm 차감합니다 — 총 수평 " + fmt(totalRun, 0) + "mm → 실사용 수평 " + fmt(totalRun - riserThk, 0) + "mm.";
+      $("stCutRiserNote").hidden = false;
+    } else {
+      $("stStep4").textContent = "상단 수직(plumb) 절단: 90° − " + fmt(angle, 1) + "° = " + fmt(plumbAngle, 1) + "°. 2층 바닥 끝(림조이스트)에 맞춰 수직으로 자르기";
+      $("stCutRiserNote").hidden = true;
+    }
+    $("stStep5").textContent = "각 노치를 원형톱으로 마킹선까지 자른 뒤 손톱톱/직소로 모서리 마무리 — 노치 안쪽(남은 살 " + fmt(throat, 1) + "mm)은 과절단 금지";
+
+    var cutWarn = [];
+    if (bottomCut <= 0) cutWarn.push("1단 컷 " + fmt(bottomCut, 0) + "mm — 디딤판 두께가 챌판 높이(" + fmt(rise, 1) + "mm)보다 큽니다.");
+    if (throat < 90) cutWarn.push("목두께 부족! " + fmt(throat, 1) + "mm (90mm 미만) — 2×12 이상 또는 더 큰 규격 권장.");
+    $("stCutWarn").textContent = cutWarn.join(" ");
+    $("stCutWarn").hidden = cutWarn.length === 0;
+
+    drawStairCut({ steps: steps, rise: rise, tread: tread, angle: angle, stringer: stringer, treadThk: treadThk, riserThk: riserThk, stockW: stockW, bottomRiserCut: bottomCut, notchDepth: notchDepth, throat: throat, plumbAngle: plumbAngle });
+
     var warn = [];
     if (rise > 180) warn.push("챌판 " + fmtFixed(rise, 1) + "mm가 180mm를 넘습니다 — 단수를 1단 늘려 보세요.");
     if (tread < 250) warn.push("디딤판 " + fmt(tread, 0) + "mm는 250mm보다 좁습니다.");
@@ -2677,6 +2995,24 @@
   $("stDesired").addEventListener("input", function () { stManual = null; recalcStairs(); });
   $("stTread").addEventListener("input", recalcStairs);
   $("stWidth").addEventListener("input", recalcStairs);
+  $("stTreadThk").addEventListener("input", recalcStairs);
+  $("stRiserThk").addEventListener("input", recalcStairs);
+  document.querySelectorAll("#stTreadChips .chip").forEach(function (chip) {
+    chip.addEventListener("click", function () { $("stTreadThk").value = chip.dataset.v; recalcStairs(); });
+  });
+  document.querySelectorAll("#stRiserChips .chip").forEach(function (chip) {
+    chip.addEventListener("click", function () { $("stRiserThk").value = chip.dataset.v; recalcStairs(); });
+  });
+  $("stStockSel").addEventListener("change", function () {
+    var v = this.value;
+    if (v === "custom") { $("stStockCustom").hidden = false; }
+    else { $("stStockW").value = STOCK_PRESETS[v].w; $("stStockCustom").hidden = true; }
+    recalcStairs();
+  });
+  $("stStockW").addEventListener("input", function () {
+    if ($("stStockSel").value !== "custom") syncStockSelect();
+    recalcStairs();
+  });
   $("stMinus").addEventListener("click", function () {
     var cur = currentSteps();
     if (!Number.isFinite(cur)) return;
@@ -2700,7 +3036,11 @@
       desired: $("stDesired").value,
       tread: $("stTread").value,
       width: $("stWidth").value,
-      manual: stManual
+      manual: stManual,
+      treadThk: $("stTreadThk").value,
+      riserThk: $("stRiserThk").value,
+      stockSel: $("stStockSel").value,
+      stockW: $("stStockW").value
     };
   }
   function applyStairs(st) {
@@ -2710,6 +3050,10 @@
     $("stTread").value = st.tread;
     $("stWidth").value = st.width;
     stManual = (typeof st.manual === "number" && Number.isFinite(st.manual)) ? st.manual : null;
+    $("stTreadThk").value = (st.treadThk !== undefined && st.treadThk !== null && st.treadThk !== "") ? st.treadThk : "0";
+    $("stRiserThk").value = (st.riserThk !== undefined && st.riserThk !== null && st.riserThk !== "") ? st.riserThk : "0";
+    $("stStockW").value = (st.stockW !== undefined && st.stockW !== null && st.stockW !== "") ? st.stockW : "286";
+    syncStockSelect(st.stockSel);
     recalcStairs();
   }
 
@@ -2876,8 +3220,13 @@
       var run = (steps - 1) * tread;
       var stringer = Math.sqrt(run * run + H * H);
       var badge = rule < 600 ? "완만" : (rule > 640 ? "높음" : "적정");
+      var sTreadThk = numVal($("stTreadThk"), 0) || 0;
+      var sStockW = numVal($("stStockW"), 286) || 286;
+      var sBottomCut = rise - sTreadThk;
+      var sNotch = (rise * tread) / Math.sqrt(rise * rise + tread * tread);
+      var sThroat = sStockW - sNotch;
       title = fmt(H, 0) + "mm → " + steps + "단 · 챌판 " + fmtFixed(rise, 1) + "mm";
-      summary = "2R+T " + fmt(rule, 0) + "mm (" + badge + ") · 수평 " + fmt(run, 0) + "mm · 스트링거 " + fmt(stringer, 0) + "mm";
+      summary = "2R+T " + fmt(rule, 0) + "mm (" + badge + ") · 수평 " + fmt(run, 0) + "mm · 스트링거 " + fmt(stringer, 0) + "mm · 1단 컷 " + fmt(sBottomCut, 0) + "mm · 목두께 " + fmt(sThroat, 1) + "mm";
     }
     addRecord("stairs", title, summary, collectStairs());
   }
